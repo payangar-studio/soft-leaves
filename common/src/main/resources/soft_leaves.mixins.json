@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.payangar.softleaves.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BlockCollisionsMixin",
+    "EntityMixin",
+    "LeavesBlockMixin",
+    "UntintedParticleLeavesBlockAccessor",
+    "WalkNodeEvaluatorMixin"
+  ],
+  "client": [
+    "client.AbstractClientPlayerMixin",
+    "client.ParticleAccessor",
+    "client.ParticleEngineMixin",
+    "client.ScreenEffectRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

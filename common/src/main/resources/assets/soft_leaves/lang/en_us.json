@@ -1,0 +1,4 @@
+{
+  "soft_leaves.config.resistance": "Resistance",
+  "soft_leaves.config.resistance.tooltip": "How hard foliage slows down whatever moves through it. 0: not at all, 1: default."
+}

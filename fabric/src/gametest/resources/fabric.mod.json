@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "soft_leaves_gametest",
+  "version": "0.0.0",
+  "name": "soft_leaves gametests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["com.payangar.softleaves.gametest.FoliageServerGameTest"],
+    "fabric-client-gametest": ["com.payangar.softleaves.gametest.FoliageClientGameTest"]
+  },
+  "depends": {
+    "fabric-api": "*"
+  }
+}
