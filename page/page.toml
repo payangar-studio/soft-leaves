@@ -1,0 +1,36 @@
+# The project page on each platform, in the format the modpack uses. The long
+# description is `description.md`, the icon `icon.png` (optional, square), the
+# screenshots `gallery/`. A platform without a project id is skipped at
+# publication.
+
+# Name of the project.
+name = "Soft Leaves"
+# One or two sentences, shown under the name in search results.
+summary = "Pass through leaves with natural resistance. With flying leaf particles, and softer falls into the canopy"
+
+# Links shown on every platform; an empty one is left out.
+[links]
+source = "https://github.com/payangar-studio/soft-leaves"
+issues = "https://github.com/payangar-studio/soft-leaves/issues"
+wiki = ""
+discord = ""
+
+[modrinth]
+# Written when the project is created.
+project_id = "2VPEkVF7"
+# URL name; empty: derived from the name when the project is created.
+slug = "soft-leaves"
+# Featured categories (at most 3), then the others. Modrinth's list:
+# https://api.modrinth.com/v2/tag/category (project type `mod`).
+categories = ["game-mechanics"]
+additional_categories = []
+# SPDX id, such as `MIT`.
+license = "MIT"
+
+[curseforge]
+# Written when the project is created.
+project_id = "1620190"
+# Main category first, then the others, as named on CurseForge.
+categories = []
+# License as named in CurseForge's list.
+license = ""
