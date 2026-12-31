@@ -15,7 +15,8 @@ down, is heard, and tears leaves off.
 - **Buried is slower**: with foliage at both the feet and the eyes, a living
   body is braked 1.8 times as hard.
 - **A jump stays a jump**: the upward speed of a plain jump is not braked, or
-  foliage one block deep could not be climbed out of.
+  foliage one block deep could not be climbed out of. What is thrown is braked along
+  its way instead, and keeps its direction.
 - **Diving**: sneaking while falling cuts through, with 30 % of the drag, and
   keeps the whole fall damage. Otherwise the canopy absorbs the fall distance
   as it brakes.
@@ -73,13 +74,14 @@ of a leaves block that is open to the air and within 0.25 block of the body
 expects a number of leaves: the area in contact, times
 `impact × (28 + 70 × impact)` when the body crosses the face, plus 3.5 per
 block travelled along it. The impact is the speed across the face, 1.2 at most.
-At most 84 leaves a tick.
+At most 84 leaves a tick: past that, every contact gives fewer, in the same proportion.
 
 - **Decision.** Only the server decides: everyone around sees the same leaves.
 - **Decision.** The leaves are a particle type of the mod, which carries the
   block state, as vanilla's block particles do. The client reads the look from
   it: the sprites of the falling leaf of that block, and its colour at that
-  place, which only the client knows.
+  place, which only the client knows. Leaves of another mod with no tint and no
+  falling leaf of their own fly in their colour on a map.
 
 | Ruled out | Why |
 |---|---|
@@ -91,7 +93,8 @@ At most 84 leaves a tick.
 `TornLeafParticle` extends vanilla's `FallingLeavesParticle`. It starts with the
 speed given by the server, loses 12 % of it each tick, falls at about a block
 per second, and swings from side to side once slow: the swing grows over the
-first 12 ticks. It is not drawn within 0.6 block of the eyes.
+first 12 ticks. Thrown against a ceiling, it falls back. It is not drawn within 0.6
+block of the eyes.
 
 ### Mixins
 
