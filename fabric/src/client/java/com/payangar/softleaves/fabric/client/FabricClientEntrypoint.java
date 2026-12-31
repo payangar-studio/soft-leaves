@@ -9,6 +9,7 @@ import com.payangar.softleaves.client.inside.LeafScreen;
 import com.payangar.softleaves.client.moving.BlockFaces;
 import com.payangar.softleaves.client.moving.FoliagePipeline;
 import com.payangar.softleaves.client.moving.MovingLeaves;
+import com.payangar.softleaves.client.moving.ThinnedLeaves;
 import com.payangar.softleaves.client.particle.TornLeafParticle;
 import com.payangar.softleaves.foliage.TornLeaf;
 import com.payangar.softleaves.vendor.network.FabricNetworkClient;
@@ -16,6 +17,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.SpriteSourceRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -42,9 +44,11 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         BlockFaces faces = FabricBlockFaces::collect;
         MovingLeaves.INSTANCE.setDrawing(
                 pipeline, FabricLoader.getInstance().isModLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
-        if (FabricLoader.getInstance().isModLoaded(IrisShaderPacks.MOD_ID)) {
-            MovingLeaves.INSTANCE.setShaderPackInUse(IrisShaderPacks::inUse);
+        boolean iris = FabricLoader.getInstance().isModLoaded(IrisShaderPacks.MOD_ID);
+        if (iris) {
+            MovingLeaves.INSTANCE.setShaderPacks(new IrisShaderPacks());
         }
+        SpriteSourceRegistry.register(ThinnedLeaves.ID, new ThinnedLeaves(iris).codec());
         ModelLoadingPlugin.register(context -> context.modifyBlockModelAfterBake()
                 .register((model, block) ->
                         block.state().getBlock() instanceof LeavesBlock ? new FabricLeavesModel(model) : model));

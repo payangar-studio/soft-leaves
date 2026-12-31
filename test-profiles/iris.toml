@@ -1,0 +1,4 @@
+# Iris replaces the shaders of the game while a shader pack is in use: moving
+# leaves must then be drawn by the pack, like the leaves of its terrain.
+ci = true
+mods = ["sodium@mc26.3-0.9.4-fabric", "iris@1.12.3+26.3-fabric"]

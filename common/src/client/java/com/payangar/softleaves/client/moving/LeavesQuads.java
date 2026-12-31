@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The faces of a leaves block as its mesh would hold them, tinted and lit, in the block's space.
@@ -21,8 +23,16 @@ import net.minecraft.world.phys.Vec3;
  * @param cut the same faces, each cut in four to bend
  * @param heap what they turn into around the eyes
  * @param opaque whether the graphics options fill the holes of its texture
+ * @param copies of the texture of each face, for the shader packs
+ * @param heapCopies of the texture of the heap
  */
-record LeavesQuads(Vertices whole, Vertices cut, Vertices heap, boolean opaque) {
+record LeavesQuads(
+        Vertices whole,
+        Vertices cut,
+        Vertices heap,
+        boolean opaque,
+        ThinnedLeaves.@Nullable Copies[] copies,
+        ThinnedLeaves.@Nullable Copies heapCopies) {
     /** The alpha tells the shader what a vertex belongs to: a block that must coincide with the one of the mesh, */
     private static final int STILL = 0;
 
@@ -35,11 +45,52 @@ record LeavesQuads(Vertices whole, Vertices cut, Vertices heap, boolean opaque) 
     private static final int OPENINGS = 100;
 
     /** Colours and light are kept apart from the floats: some of them would not survive as one. */
-    private static final int FLOATS = 5;
+    static final int FLOATS = 5;
 
-    private static final int INTS = 2;
+    static final int INTS = 2;
 
-    record Vertices(float[] placed, int[] shaded) {}
+    record Vertices(float[] placed, int[] shaded) {
+        Vertex vertex(int i) {
+            int at = i * FLOATS;
+            return new Vertex(
+                    placed[at],
+                    placed[at + 1],
+                    placed[at + 2],
+                    placed[at + 3],
+                    placed[at + 4],
+                    shaded[i * INTS],
+                    shaded[i * INTS + 1]);
+        }
+
+        int quads() {
+            return shaded.length / INTS / 4;
+        }
+
+        private ThinnedLeaves.@Nullable Copies copies(int quad) {
+            float u = 0.0F;
+            float v = 0.0F;
+            for (int i = quad * 4; i < quad * 4 + 4; i++) {
+                u += placed[i * FLOATS + 3] / 4.0F;
+                v += placed[i * FLOATS + 4] / 4.0F;
+            }
+            return ThinnedLeaves.copiesAt(u, v);
+        }
+
+        /** With the ambient occlusion in the alpha, from the same vertices without it. */
+        private Vertices separateOcclusion(Vertices plain) {
+            int[] separated = shaded.clone();
+            for (int i = 0; i < separated.length; i += INTS) {
+                int lit = brightest(plain.shaded[i]);
+                int occlusion = lit == 0 ? 255 : Math.min(255, Math.round(255.0F * brightest(shaded[i]) / lit));
+                separated[i] = ARGB.color(occlusion, plain.shaded[i]);
+            }
+            return new Vertices(placed, separated);
+        }
+
+        private static int brightest(int color) {
+            return Math.max(ARGB.red(color), Math.max(ARGB.green(color), ARGB.blue(color)));
+        }
+    }
 
     record Vertex(float x, float y, float z, float u, float v, int color, int light) {
         Vertex halfway(Vertex other) {
@@ -71,22 +122,47 @@ record LeavesQuads(Vertices whole, Vertices cut, Vertices heap, boolean opaque) 
         }
     }
 
-    static LeavesQuads bake(BlockFaces faces, ClientLevel level, BlockPos pos, BlockState state) {
+    /** @param separateOcclusion whether the ambient occlusion goes to the alpha, for the packs that want it there */
+    static LeavesQuads bake(
+            BlockFaces faces, ClientLevel level, BlockPos pos, BlockState state, boolean separateOcclusion) {
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean occlusion = minecraft.options.ambientOcclusion().get();
+        Vertices whole = collect(faces, level, pos, state, occlusion);
+        if (separateOcclusion) {
+            whole = whole.separateOcclusion(collect(faces, level, pos, state, false));
+        }
+        ThinnedLeaves.Copies[] copies = new ThinnedLeaves.Copies[whole.quads()];
+        Arrays.setAll(copies, whole::copies);
+        boolean opaque = ModelBlockRenderer.forceOpaque(minecraft.options.cutoutLeaves().get(), state);
+        Vertices heap = FoliageHeap.bake(level, pos, state);
+        return new LeavesQuads(whole, cutInFour(whole), heap, opaque, copies, heap.copies(0));
+    }
+
+    private static Vertices collect(
+            BlockFaces faces, ClientLevel level, BlockPos pos, BlockState state, boolean occlusion) {
         Minecraft minecraft = Minecraft.getInstance();
         BlockStateModel model = minecraft.getModelManager().getBlockStateModelSet().get(state);
-        Builder whole = new Builder();
+        Builder collected = new Builder();
+        faces.collect(
+                level,
+                pos,
+                state,
+                model,
+                occlusion,
+                (x, y, z, u, v, color, light) -> collected.add(new Vertex(x, y, z, u, v, color, light)));
+        return collected.build();
+    }
+
+    private static Vertices cutInFour(Vertices whole) {
         Builder cut = new Builder();
-        List<Vertex> corners = new ArrayList<>();
-        faces.collect(level, pos, state, model, (x, y, z, u, v, color, light) -> {
-            corners.add(new Vertex(x, y, z, u, v, color, light));
-            if (corners.size() == 4) {
-                corners.forEach(whole::add);
-                cutInFour(corners, cut);
-                corners.clear();
+        for (int quad = 0; quad < whole.quads(); quad++) {
+            List<Vertex> corners = new ArrayList<>(4);
+            for (int i = quad * 4; i < quad * 4 + 4; i++) {
+                corners.add(whole.vertex(i));
             }
-        });
-        boolean opaque = ModelBlockRenderer.forceOpaque(minecraft.options.cutoutLeaves().get(), state);
-        return new LeavesQuads(whole.build(), cut.build(), FoliageHeap.bake(level, pos, state), opaque);
+            cutInFour(corners, cut);
+        }
+        return cut.build();
     }
 
     private static void cutInFour(List<Vertex> corners, Builder into) {

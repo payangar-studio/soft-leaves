@@ -1,7 +1,10 @@
 package com.payangar.softleaves.client.moving;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
 import com.payangar.softleaves.client.foliage.FoliageSearch;
@@ -11,15 +14,18 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import it.unimi.dsi.fastutil.longs.LongSets;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -60,6 +66,9 @@ public final class MovingLeaves {
     /** The longest frame the springs are simulated over, in seconds. */
     private static final float MAX_FRAME = 0.1F;
 
+    /** Of the vertices of the shadows, to start with. */
+    private static final int SHADOW_BYTES = 1 << 18;
+
     /** A section shows a new mesh, whose work started then. */
     private record DisplayedMesh(long section, long startedAt) {}
 
@@ -75,7 +84,10 @@ public final class MovingLeaves {
     private Vec3 lastEyes = Vec3.ZERO;
     /** Where the eyes go, in blocks per tick. */
     private Vec3 eyesSpeed = Vec3.ZERO;
-    private BooleanSupplier shaderPackInUse = () -> false;
+    private ShaderPacks shaderPacks = ShaderPacks.NONE;
+    /** Whether the quads kept hold the ambient occlusion apart. */
+    private boolean separateOcclusion;
+    private StagedVertexBuffer shadowBuffer;
     private BlockFaces faces;
     FoliagePipeline pipeline;
     private ClientLevel level;
@@ -90,9 +102,10 @@ public final class MovingLeaves {
         this.faces = faces;
     }
 
-    /** Called by a loader when the player has a mod that loads shader packs: they do not draw the pipeline. */
-    public void setShaderPackInUse(BooleanSupplier inUse) {
-        shaderPackInUse = inUse;
+    /** Called by a loader when the player has a mod that loads shader packs. */
+    public void setShaderPacks(ShaderPacks packs) {
+        shaderPacks = packs;
+        packs.onShadows(this::drawShadows);
     }
 
     /** Whether a model gives no quads for this block, left out of the mesh being built. Called by the workers. */
@@ -134,13 +147,6 @@ public final class MovingLeaves {
         Vec3 camera = minecraft.gameRenderer.mainCamera().position();
         eyesSpeed = camera.distanceTo(lastEyes) > EYES_JUMP ? Vec3.ZERO : camera.subtract(lastEyes);
         lastEyes = camera;
-        if (shaderPackInUse.getAsBoolean()) {
-            field.clear();
-            movers.clear();
-            sight.clear();
-            hide(LongSets.EMPTY_SET);
-            return;
-        }
         if (ClientEntrypoint.SETTINGS.values().get(CommonEntrypoint.MOVING_FOLIAGE)) {
             movers.find(level, camera, LEAD);
         } else {
@@ -257,12 +263,119 @@ public final class MovingLeaves {
         if (leaves.blocks().isEmpty()) {
             return;
         }
+        if (shaderPacks.inUse()) {
+            pipeline.followTerrainSampler();
+            pipeline.placePack(camera);
+            FoliageView view = view(camera, body);
+            submitToPack(collector, pose, view, false);
+            submitToPack(collector, pose, view, true);
+            return;
+        }
         pipeline.prepare(field, eyes, camera, body);
         submit(collector, pose, camera, false);
         submit(collector, pose, camera, true);
     }
 
+    private FoliageView view(Vec3 camera, @Nullable Vec3 body) {
+        boolean thirdPerson = body != null;
+        return new FoliageView(
+                field,
+                camera,
+                eyes.glow(),
+                eyes.heap(),
+                thirdPerson ? body.subtract(camera).toVector3f() : null,
+                eyes.goneWithin(thirdPerson),
+                eyes.wholeFrom(thirdPerson));
+    }
+
+    private void submitToPack(SubmitNodeCollector collector, PoseStack pose, FoliageView view, boolean opaque) {
+        collector.submitCustomGeometry(pose, pipeline.packRenderType(opaque), (at, builder) ->
+                forEachDrawn(builder, view.camera(), (leavesQuads, pos, out) -> {
+                    // The faces that thin out have holes, whatever the graphics options do to the others.
+                    PackLeaves pack = new PackLeaves(builder, view, leavesQuads.opaque() == opaque, !opaque);
+                    boolean around = out && eyes.isAround(pos, view.camera());
+                    float opening = out ? sight.opening(pos.asLong()) : 0.0F;
+                    if (around || opening > 0.0F || out && field.reaches(pos)) {
+                        pack.drawMoved(leavesQuads, pos, opening);
+                    } else {
+                        pack.drawStill(leavesQuads, pos);
+                    }
+                    if (!opaque && around && eyes.heap() > 0.0F) {
+                        new PackLeaves(builder, view, true, true).drawHeap(leavesQuads, pos);
+                    }
+                }));
+    }
+
+    /** In the pass of a shader pack that draws what the sun sees: the blocks out of the mesh are not in it. */
+    private void drawShadows(Vec3 camera) {
+        if (level == null || Minecraft.getInstance().level != level || !shaderPacks.inUse()) {
+            return;
+        }
+        readDisplayedMeshes();
+        if (leaves.blocks().isEmpty()) {
+            return;
+        }
+        pipeline.followTerrainSampler();
+        pipeline.placePack(camera);
+        if (shadowBuffer == null) {
+            shadowBuffer = new StagedVertexBuffer(() -> "Soft Leaves shadows", SHADOW_BYTES);
+        }
+        RenderType renderType = pipeline.packRenderType(false);
+        StagedVertexBuffer.Draw draw = shadowBuffer.appendDraw(renderType.format(), renderType.primitiveTopology());
+        VertexConsumer builder = shadowBuffer.getVertexBuilder(draw);
+        FoliageView view = view(camera, null);
+        PackLeaves pack = new PackLeaves(builder, view, true, false);
+        forEachDrawn(builder, camera, (leavesQuads, pos, out) -> {
+            if (out && (eyes.isAround(pos, camera) || field.reaches(pos))) {
+                pack.drawMovedShadow(leavesQuads, pos);
+            } else {
+                pack.drawStill(leavesQuads, pos);
+            }
+        });
+        shadowBuffer.requestIndexCount(draw);
+        shadowBuffer.upload();
+        StagedVertexBuffer.ExecuteInfo info = shadowBuffer.getExecuteInfo(draw);
+        if (info != null) {
+            PreparedRenderType prepared = renderType.prepare();
+            RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+            try (RenderPass pass = RenderSystem.getDevice()
+                    .createCommandEncoder()
+                    .createRenderPass(
+                            () -> "Soft Leaves shadows",
+                            target.getColorTextureView(),
+                            Optional.empty(),
+                            target.getDepthTextureView(),
+                            OptionalDouble.empty())) {
+                prepared.drawFromBuffer(info, pass);
+            }
+        }
+        shadowBuffer.endFrame();
+    }
+
+    private interface Drawing {
+        void draw(LeavesQuads quads, BlockPos pos, boolean out);
+    }
+
+    /** For a shader pack: each block to draw, named to it. */
+    private void forEachDrawn(VertexConsumer builder, Vec3 camera, Drawing drawing) {
+        BlockPos origin = BlockPos.containing(camera);
+        for (long packed : leaves.blocks().keySet().toLongArray()) {
+            LeavesOutOfMesh.Block block = leaves.blocks().get(packed);
+            LeavesQuads leavesQuads = block.isDrawn() ? quadsOf(packed) : null;
+            if (leavesQuads != null) {
+                BlockPos pos = BlockPos.of(packed);
+                shaderPacks.beginBlock(builder, level.getBlockState(pos), pos.subtract(origin));
+                drawing.draw(leavesQuads, pos, block.isOut());
+            }
+        }
+        shaderPacks.endBlock(builder);
+    }
+
     private void readDisplayedMeshes() {
+        if (separateOcclusion != (shaderPacks.inUse() && shaderPacks.separatesOcclusion())) {
+            separateOcclusion = !separateOcclusion;
+            quads.clear();
+        }
         for (DisplayedMesh mesh = displayedMeshes.poll(); mesh != null; mesh = displayedMeshes.poll()) {
             if (leaves.blocks().isEmpty()) {
                 continue;
@@ -330,7 +443,7 @@ public final class MovingLeaves {
         if (!new FoliageSearch(level).isLeaves(pos)) {
             return null;
         }
-        LeavesQuads baked = LeavesQuads.bake(faces, level, pos, state);
+        LeavesQuads baked = LeavesQuads.bake(faces, level, pos, state, separateOcclusion);
         quads.put(packed, baked);
         return baked;
     }

@@ -2,6 +2,14 @@ plugins {
     id("mod.fabric")
 }
 
+repositories {
+    exclusiveContent {
+        forRepository { maven("https://api.modrinth.com/maven") }
+        filter { includeGroup("maven.modrinth") }
+    }
+}
+
 dependencies {
-    // The mod's own fabric dependencies.
+    // The client gametests put a shader pack in use.
+    "gametestCompileOnly"("maven.modrinth:iris:1.12.3+26.3-fabric")
 }

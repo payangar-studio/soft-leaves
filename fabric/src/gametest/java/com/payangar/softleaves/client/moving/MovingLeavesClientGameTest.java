@@ -105,11 +105,6 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         run("summon armor_stand 0.5 100 0.9 " + STAND);
         settle();
         check(Shots.differences(NIGHT, still, shot("moved")) > MANY, "leaves do not move around a body");
-        // As with a shader pack, which does not draw the leaves out of the mesh.
-        context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> true));
-        waitUntilBack();
-        same("with a shader pack", NIGHT, still, shot("shader_pack"));
-        context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> false));
         context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, false));
         settle();
         waitUntilBack();

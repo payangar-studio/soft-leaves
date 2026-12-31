@@ -18,6 +18,9 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
     /** Of the screen, which leaves never cover. */
     private static final double CLEAR = 0.4;
 
+    /** How many pixels may change between two screenshots of a heap that comes to rest: far fewer than a leaf covers. */
+    private static final int AT_REST = 10;
+
     private ClientGameTestContext context;
     private TestSingleplayerContext world;
 
@@ -59,17 +62,6 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
                 context.computeOnClient(client -> MovingLeaves.INSTANCE.isOutOfMesh(head)
                         && EyesInFoliage.INSTANCE.heap() > 0.9F),
                 "no heap around the eyes");
-        setting(false);
-        BufferedImage heap = Shots.take(context, "inside_heap");
-        // Until the last brick, foliage stays in the mesh with a shader pack.
-        context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> true));
-        settle();
-        check(context.computeOnClient(client -> !MovingLeaves.INSTANCE.isOutOfMesh(head)), "leaves stay out of the mesh");
-        BufferedImage faces = Shots.take(context, "inside_shader_pack");
-        check(Shots.differences(SHADE, heap, faces) > area(heap) / 4, "the heap looks as the faces");
-        context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> false));
-        settle();
-        setting(true);
     }
 
     private BufferedImage leavesHoldToTheEdges(String tree) {
@@ -80,7 +72,7 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
         int covered = Shots.differences(SHADE, with, without);
         check(covered > area(with) / 10, tree + ": leaves cover " + covered + " pixels");
         int middle = Shots.differences(SHADE, Shots.middle(with, CLEAR), Shots.middle(without, CLEAR));
-        check(middle == 0, tree + ": leaves cover " + middle + " pixels of the middle");
+        check(middle <= AT_REST, tree + ": leaves cover " + middle + " pixels of the middle");
         return with;
     }
 

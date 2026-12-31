@@ -9,6 +9,7 @@ import com.payangar.softleaves.client.inside.LeafScreen;
 import com.payangar.softleaves.client.moving.BlockFaces;
 import com.payangar.softleaves.client.moving.FoliagePipeline;
 import com.payangar.softleaves.client.moving.MovingLeaves;
+import com.payangar.softleaves.client.moving.ThinnedLeaves;
 import com.payangar.softleaves.client.particle.TornLeafParticle;
 import com.payangar.softleaves.foliage.TornLeaf;
 import com.payangar.softleaves.vendor.neoforge.NeoForgeConfigScreen;
@@ -28,6 +29,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
@@ -53,9 +55,12 @@ public final class NeoForgeClientEntrypoint {
             MovingLeaves.INSTANCE.setDrawing(
                     pipeline, ModList.get().isLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
         });
-        if (ModList.get().isLoaded(IrisShaderPacks.MOD_ID)) {
-            MovingLeaves.INSTANCE.setShaderPackInUse(IrisShaderPacks::inUse);
+        boolean iris = ModList.get().isLoaded(IrisShaderPacks.MOD_ID);
+        if (iris) {
+            MovingLeaves.INSTANCE.setShaderPacks(new IrisShaderPacks());
         }
+        modBus.addListener((RegisterSpriteSourcesEvent event) ->
+                event.register(ThinnedLeaves.ID, new ThinnedLeaves(iris).codec()));
         modBus.addListener((ModelEvent.ModifyBakingResult event) -> event.getBakingResult()
                 .blockStateModels()
                 .replaceAll((state, model) ->
