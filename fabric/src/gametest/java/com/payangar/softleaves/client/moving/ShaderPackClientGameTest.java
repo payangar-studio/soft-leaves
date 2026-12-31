@@ -126,7 +126,8 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         settle();
         BufferedImage open = shot("third_person_open_air");
-        run("fill -3 99 -3 3 103 -2 oak_leaves[persistent=true]");
+        // The camera is in it, 4 blocks behind the player.
+        run("fill -3 99 -5 3 103 -2 oak_leaves[persistent=true]");
         settle();
         BufferedImage expected = Shots.middle(open, 0.06);
         int hidden = Shots.differences(SHADE, expected, Shots.middle(shot("third_person_hedge"), 0.06));
