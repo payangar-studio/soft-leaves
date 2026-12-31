@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -120,16 +121,16 @@ final class FoliageMovers {
         }
     }
 
-    /** Pushes the springs for a frame, shown {@code partial} of the way through the tick. */
-    void push(FoliageField field, float partial, float seconds) {
-        projectiles.forEach(projectile -> strike(field, projectile, partial));
+    /** Pushes the springs for a frame. */
+    void push(FoliageField field, DeltaTracker frame, float seconds) {
+        projectiles.forEach(projectile -> strike(field, projectile, partialOf(projectile, frame)));
         List<Pusher> pushers = new ArrayList<>();
         for (LivingEntity body : bodies) {
             Vec3 speed = speedOf(body).scale(TICKS_PER_SECOND);
             float faded = momentums.getOrDefault(body, 0.0F) * (float) Math.exp(-seconds / MOMENTUM_SECONDS);
             float momentum = Math.max((float) speed.length(), faded);
             momentums.put(body, momentum);
-            Vec3 at = body.getPosition(partial);
+            Vec3 at = body.getPosition(partialOf(body, frame));
             AABB box = body.getBoundingBox().move(at.subtract(body.position()));
             double depth = body.isRemoved() ? 0.0 : foliage.depthOf(box);
             if (depth > 0.0) {
@@ -167,8 +168,21 @@ final class FoliageMovers {
 
     /** In blocks per tick, none for a teleport: the velocity of an entity is not known for the others' players. */
     private static Vec3 speedOf(Entity entity) {
+        if (isFrozen(entity)) {
+            return Vec3.ZERO;
+        }
         Vec3 speed = entity.position().subtract(entity.xOld, entity.yOld, entity.zOld);
         return speed.length() > MAX_SPEED ? Vec3.ZERO : speed;
+    }
+
+    /** How far through the tick the entity is shown. */
+    private static float partialOf(Entity entity, DeltaTracker frame) {
+        return frame.getGameTimeDeltaPartialTick(!isFrozen(entity));
+    }
+
+    /** Held by the tick command: it keeps the last movement it made. */
+    private static boolean isFrozen(Entity entity) {
+        return entity.level().tickRateManager().isEntityFrozen(entity);
     }
 
     private static float radiusOf(AABB body) {

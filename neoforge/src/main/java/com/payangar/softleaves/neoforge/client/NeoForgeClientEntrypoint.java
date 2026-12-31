@@ -3,6 +3,7 @@ package com.payangar.softleaves.neoforge.client;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
 import com.payangar.softleaves.client.compat.IrisShaderPacks;
+import com.payangar.softleaves.client.compat.SodiumBlockFaces;
 import com.payangar.softleaves.client.moving.BlockFaces;
 import com.payangar.softleaves.client.moving.FoliagePipeline;
 import com.payangar.softleaves.client.moving.MovingLeaves;
@@ -42,7 +43,9 @@ public final class NeoForgeClientEntrypoint {
         modBus.addListener((RegisterRenderPipelinesEvent event) -> {
             FoliagePipeline pipeline = new FoliagePipeline(RenderPipelines.BLOCK_SNIPPET, RenderType::create);
             pipeline.pipelines().forEach(event::registerPipeline);
-            MovingLeaves.INSTANCE.setDrawing(pipeline, BlockFaces::vanilla);
+            BlockFaces faces = BlockFaces::vanilla;
+            MovingLeaves.INSTANCE.setDrawing(
+                    pipeline, ModList.get().isLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
         });
         if (ModList.get().isLoaded(IrisShaderPacks.MOD_ID)) {
             MovingLeaves.INSTANCE.setShaderPackInUse(IrisShaderPacks::inUse);

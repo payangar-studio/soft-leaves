@@ -3,6 +3,8 @@ package com.payangar.softleaves.fabric.client;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
 import com.payangar.softleaves.client.compat.IrisShaderPacks;
+import com.payangar.softleaves.client.compat.SodiumBlockFaces;
+import com.payangar.softleaves.client.moving.BlockFaces;
 import com.payangar.softleaves.client.moving.FoliagePipeline;
 import com.payangar.softleaves.client.moving.MovingLeaves;
 import com.payangar.softleaves.client.particle.TornLeafParticle;
@@ -31,7 +33,9 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     private static void registerMovingLeaves() {
         FoliagePipeline pipeline = new FoliagePipeline(RenderPipelines.BLOCK_SNIPPET, RenderType::create);
         pipeline.pipelines().forEach(RenderPipelines::register);
-        MovingLeaves.INSTANCE.setDrawing(pipeline, FabricBlockFaces::collect);
+        BlockFaces faces = FabricBlockFaces::collect;
+        MovingLeaves.INSTANCE.setDrawing(
+                pipeline, FabricLoader.getInstance().isModLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
         if (FabricLoader.getInstance().isModLoaded(IrisShaderPacks.MOD_ID)) {
             MovingLeaves.INSTANCE.setShaderPackInUse(IrisShaderPacks::inUse);
         }

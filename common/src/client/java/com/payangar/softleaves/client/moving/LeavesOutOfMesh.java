@@ -32,6 +32,7 @@ final class LeavesOutOfMesh {
     static final class Block {
         private boolean hidden;
         private long askedAt;
+        private boolean askedAgain;
         private boolean drawn;
         private boolean out;
 
@@ -93,6 +94,7 @@ final class LeavesOutOfMesh {
         Block block = blocks.computeIfAbsent(pos, unused -> new Block());
         block.hidden = hide;
         block.askedAt = now;
+        block.askedAgain = false;
         block.out = false;
     }
 
@@ -113,12 +115,15 @@ final class LeavesOutOfMesh {
             Block block = entry.getValue();
             boolean empty = startedAt == EMPTY_MESH;
             boolean answers = !empty && startedAt - block.askedAt >= 0;
-            if (answers && !block.hidden) {
+            // An empty mesh has no date. Asked for twice, it is the one asked for: every face is culled.
+            boolean stillEmpty = empty && block.askedAgain;
+            if ((answers || stillEmpty) && !block.hidden) {
                 entries.remove();
                 continue;
             }
             block.drawn = true;
             block.out = block.hidden && (answers || empty);
+            block.askedAgain = empty && !block.out;
             late |= !answers && !block.out;
         }
         return late;

@@ -41,11 +41,13 @@ public final class FoliagePipeline {
 
     private final RenderPipeline cutoutPipeline;
     private final RenderPipeline solidPipeline;
-    private final RenderType cutout;
-    private final RenderType solid;
+    private final BiFunction<String, RenderSetup, RenderType> renderTypes;
+    private RenderType cutout;
+    private RenderType solid;
     private SpringsTexture texture;
     private GpuSampler copiedSampler;
-    private GpuSampler blockSampler;
+    /** Read by the client gametests too. */
+    GpuSampler blockSampler;
 
     /**
      * Takes what vanilla keeps private and both loaders open.
@@ -58,8 +60,7 @@ public final class FoliagePipeline {
                 .withShaderDefine("ALPHA_CUTOUT", 0.5F)
                 .build();
         solidPipeline = pipeline(block, "moving_foliage_solid").build();
-        cutout = renderTypes.apply("moving_foliage_cutout", setup(cutoutPipeline));
-        solid = renderTypes.apply("moving_foliage_solid", setup(solidPipeline));
+        this.renderTypes = renderTypes;
     }
 
     /** To register, for a resource reload to build them. */
@@ -86,22 +87,27 @@ public final class FoliagePipeline {
         return RenderSetup.builder(pipeline)
                 .useLightmap()
                 .withTexture(SPRINGS, SPRINGS_TEXTURE)
-                .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, this::blockSampler)
+                .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, () -> blockSampler)
                 .createRenderSetup();
     }
 
     /**
      * Samples the atlas as the terrain does, for a leaf to look the same once out of the mesh. A copy:
-     * the terrain's own may be closed before this frame is drawn, once an option has changed.
+     * the terrain's own may be closed before this frame is drawn, once an option has changed. A render
+     * type keeps the first sampler it is given: a new one takes new render types.
      */
-    private GpuSampler blockSampler() {
+    private void followTerrainSampler() {
         GpuSampler terrain =
                 ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).softleaves$getChunkLayerSampler();
-        if (terrain != null && terrain != copiedSampler) {
-            if (blockSampler != null) {
-                blockSampler.close();
-            }
-            copiedSampler = terrain;
+        if (cutout != null && (terrain == null || terrain == copiedSampler)) {
+            return;
+        }
+        if (blockSampler != null) {
+            blockSampler.close();
+            blockSampler = null;
+        }
+        copiedSampler = terrain;
+        if (terrain != null) {
             blockSampler = RenderSystem.getDevice()
                     .createSampler(
                             terrain.getAddressModeU(),
@@ -111,15 +117,22 @@ public final class FoliagePipeline {
                             terrain.getMaxAnisotropy(),
                             terrain.getMaxLod());
         }
-        return blockSampler;
+        cutout = renderTypes.apply("moving_foliage_cutout", setup(cutoutPipeline));
+        solid = renderTypes.apply("moving_foliage_solid", setup(solidPipeline));
     }
 
     private static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(CommonEntrypoint.MOD_ID, path);
     }
 
+    /** Before the blocks are submitted, each frame. */
+    void prepare(FoliageField field, Vec3 camera) {
+        followTerrainSampler();
+        upload(field, camera);
+    }
+
     /** Sends the springs to the shader, relative to the camera like the vertices. */
-    void upload(FoliageField field, Vec3 camera) {
+    private void upload(FoliageField field, Vec3 camera) {
         if (texture == null) {
             texture = new SpringsTexture();
             Minecraft.getInstance().getTextureManager().register(SPRINGS_TEXTURE, texture);

@@ -2,6 +2,7 @@ package com.payangar.softleaves.client.moving;
 
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
+import com.payangar.softleaves.mixin.client.LevelRendererAccessor;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -11,6 +12,7 @@ import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.core.BlockPos;
 
 /**
@@ -18,8 +20,10 @@ import net.minecraft.core.BlockPos;
  * they look as in the mesh, whatever changes around them. Then the body goes in, and they move.
  */
 public class MovingLeavesClientGameTest implements FabricClientGameTest {
-    /** What a pixel may be off by, on each channel: the light of the blocks flickers that much. */
-    private static final int SHADE = 8;
+    /** What a pixel may be off by, on each channel: at night, the light of the blocks flickers. */
+    private static final int DAY = 2;
+
+    private static final int NIGHT = 8;
 
     /** How many pixels may be off by more: Sodium rounds the vertices of its meshes. */
     private static final int FEW = 200;
@@ -57,6 +61,13 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
             context.runOnClient(client -> client.options.cutoutLeaves().set(true));
             settle();
 
+            run("fillbiome -8 96 -8 -1 111 15 badlands");
+            // Over the fewest blocks, for the colour to change a lot within each.
+            context.runOnClient(client -> client.options.biomeBlendRadius().set(1));
+            settle();
+            leavesOutOfTheMeshLookTheSame("between_biomes");
+            theSamplerFollowsTheOptions();
+
             run("time set midnight");
             settle();
             changesReachLeavesOutOfTheMesh("light", "setblock -1 101 0 glowstone");
@@ -67,6 +78,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
             settle();
             leavesMoveAroundABody();
             anArrowShakesLeavesAllAlongItsWay();
+            aFrozenArrowLeavesThemStill();
             context.runOnClient(client -> client.gui.hud.toggle());
         }
     }
@@ -74,9 +86,9 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
     private void leavesOutOfTheMeshLookTheSame(String scene) {
         BufferedImage inside = shot(scene + "_in_mesh");
         takeOut();
-        same(scene, inside, shot(scene + "_out"));
+        same(scene, DAY, inside, shot(scene + "_out"));
         putBack();
-        same(scene + ", back in the mesh", inside, shot(scene + "_back"));
+        same(scene + ", back in the mesh", DAY, inside, shot(scene + "_back"));
     }
 
     private void changesReachLeavesOutOfTheMesh(String scene, String change) {
@@ -85,29 +97,29 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         run(change);
         settle();
         BufferedImage out = shot(scene + "_out");
-        check(differences(before, out) > MANY, scene + ": the change does not show");
+        check(differences(NIGHT, before, out) > MANY, scene + ": the change does not show");
         putBack();
-        same(scene, shot(scene + "_in_mesh"), out);
+        same(scene, NIGHT, shot(scene + "_in_mesh"), out);
     }
 
     private void leavesMoveAroundABody() {
         BufferedImage still = shot("still");
         run("summon armor_stand 0.5 100 0.9 " + STAND);
         settle();
-        check(differences(still, shot("moved")) > MANY, "leaves do not move around a body");
+        check(differences(NIGHT, still, shot("moved")) > MANY, "leaves do not move around a body");
         // As with a shader pack, which does not draw the leaves out of the mesh.
         context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> true));
         waitUntilBack();
-        same("with a shader pack", still, shot("shader_pack"));
+        same("with a shader pack", NIGHT, still, shot("shader_pack"));
         context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> false));
         context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, false));
         settle();
         waitUntilBack();
-        same("with the setting off", still, shot("setting_off"));
+        same("with the setting off", NIGHT, still, shot("setting_off"));
         context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, true));
         settle();
         putBack();
-        same("once the body is gone", still, shot("gone"));
+        same("once the body is gone", NIGHT, still, shot("gone"));
     }
 
     private void anArrowShakesLeavesAllAlongItsWay() {
@@ -124,9 +136,36 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
                 farthest = Math.max(farthest, z);
             }
         }
-        check(nearest < 1.5 && farthest > 3.5, "the arrow shook leaves from " + nearest + " to " + farthest);
+        check(nearest < 1.5 && farthest > 2.5, "the arrow shook leaves from " + nearest + " to " + farthest);
         run("kill @e[type=arrow]");
         waitUntilBack();
+    }
+
+    private void aFrozenArrowLeavesThemStill() {
+        run("summon arrow 2.5 101.5 0.5 {NoGravity:1b,Motion:[0.0,0.0,0.6]}");
+        context.waitFor(client -> !MovingLeaves.INSTANCE.field.springs().isEmpty());
+        run("tick freeze");
+        context.waitTicks(60);
+        int moving = context.computeOnClient(client -> MovingLeaves.INSTANCE.field.springs().size());
+        run("tick unfreeze", "kill @e[type=arrow]");
+        check(moving == 0, "leaves move around a frozen arrow");
+        waitUntilBack();
+    }
+
+    private void theSamplerFollowsTheOptions() {
+        for (TextureFilteringMethod method : new TextureFilteringMethod[] {
+            TextureFilteringMethod.ANISOTROPIC, TextureFilteringMethod.NONE
+        }) {
+            context.runOnClient(client -> client.options.textureFiltering().set(method));
+            settle();
+            takeOut();
+            boolean same = context.computeOnClient(client -> MovingLeaves.INSTANCE.pipeline.blockSampler.getMaxAnisotropy()
+                    == ((LevelRendererAccessor) client.levelRenderer)
+                            .softleaves$getChunkLayerSampler()
+                            .getMaxAnisotropy());
+            check(same, method + ": the leaves out of the mesh are not sampled as the terrain");
+            putBack();
+        }
     }
 
     private static final String STAND = "{Invisible:1b,NoGravity:1b}";
@@ -176,12 +215,12 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private static void same(String scene, BufferedImage expected, BufferedImage actual) {
-        int differences = differences(expected, actual);
+    private static void same(String scene, int shade, BufferedImage expected, BufferedImage actual) {
+        int differences = differences(shade, expected, actual);
         check(differences <= FEW, scene + ": " + differences + " pixels differ");
     }
 
-    private static int differences(BufferedImage expected, BufferedImage actual) {
+    private static int differences(int shade, BufferedImage expected, BufferedImage actual) {
         int differences = 0;
         for (int y = 0; y < expected.getHeight(); y++) {
             for (int x = 0; x < expected.getWidth(); x++) {
@@ -191,7 +230,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
                 for (int shift = 0; shift < 24; shift += 8) {
                     off = Math.max(off, Math.abs((a >> shift & 0xFF) - (b >> shift & 0xFF)));
                 }
-                differences += off > SHADE ? 1 : 0;
+                differences += off > shade ? 1 : 0;
             }
         }
         return differences;

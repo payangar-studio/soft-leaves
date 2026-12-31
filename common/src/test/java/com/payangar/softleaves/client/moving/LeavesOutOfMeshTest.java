@@ -81,6 +81,15 @@ class LeavesOutOfMeshTest {
     }
 
     @Test
+    void aBlockWithEveryFaceCulledIsNotAskedForForever() {
+        goOut();
+        leaves.hide(LongSet.of());
+        assertTrue(leaves.displayed(SECTION, 0), "the empty mesh may be an older one");
+        assertFalse(leaves.displayed(SECTION, 0));
+        assertTrue(leaves.blocks().isEmpty());
+    }
+
+    @Test
     void anotherSectionChangesNothing() {
         leaves.hide(LongSet.of(BLOCK));
         leaves.displayed(SECTION + 1, 110);

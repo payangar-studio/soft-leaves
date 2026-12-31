@@ -16,6 +16,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Util;
@@ -54,7 +55,7 @@ public final class MovingLeaves {
     private final FoliageMovers movers = new FoliageMovers();
     private BooleanSupplier shaderPackInUse = () -> false;
     private BlockFaces faces;
-    private FoliagePipeline pipeline;
+    FoliagePipeline pipeline;
     private ClientLevel level;
     private long ticks;
     private long lastFrame;
@@ -133,7 +134,17 @@ public final class MovingLeaves {
             foliage.collect(spring.at, spring.height, spring.radius + slack, reachable);
         }
         movers.collect(lead, slack, reachable);
+        reachable.removeIf(this::isTranslucent);
         return reachable;
+    }
+
+    /** Leaves a resource pack or a mod makes translucent stay in the mesh: the pipeline does not blend. */
+    private boolean isTranslucent(long pos) {
+        return Minecraft.getInstance()
+                .getModelManager()
+                .getBlockStateModelSet()
+                .get(level.getBlockState(BlockPos.of(pos)))
+                .hasMaterialFlag(BakedQuad.FLAG_TRANSLUCENT);
     }
 
     private void hide(LongSet wanted) {
@@ -171,13 +182,13 @@ public final class MovingLeaves {
         }
         readDisplayedMeshes();
         if (!minecraft.isPaused()) {
-            movers.push(field, minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true), seconds);
+            movers.push(field, minecraft.getDeltaTracker(), seconds);
         }
         if (leaves.blocks().isEmpty()) {
             return;
         }
         Vec3 camera = minecraft.gameRenderer.mainCamera().position();
-        pipeline.upload(field, camera);
+        pipeline.prepare(field, camera);
         submit(collector, pose, camera, false);
         submit(collector, pose, camera, true);
     }
