@@ -4,6 +4,7 @@
   "package": "com.payangar.softleaves.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "AbstractArrowMixin",
     "BlockCollisionsMixin",
     "EntityMixin",
     "LeavesBlockMixin",
@@ -12,8 +13,8 @@
   ],
   "client": [
     "client.AbstractClientPlayerMixin",
-    "client.ParticleAccessor",
-    "client.ParticleEngineMixin",
+    "client.ParticleEngineAccessor",
+    "client.ParticleResourcesAccessor",
     "client.ScreenEffectRendererMixin"
   ],
   "injectors": {

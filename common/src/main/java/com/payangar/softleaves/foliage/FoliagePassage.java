@@ -3,15 +3,21 @@ package com.payangar.softleaves.foliage;
 import com.payangar.softleaves.CommonEntrypoint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The passage of one entity through foliage: brakes it, and has it rustle and shed leaves. */
 public final class FoliagePassage {
     private static final double MIN_SPEED = 1.0E-4;
+
+    /** How far apart the movement is checked for foliage, in blocks. */
+    private static final double STEP = 0.5;
 
     private int lastTick = Integer.MIN_VALUE;
 
@@ -29,7 +35,7 @@ public final class FoliagePassage {
         boolean entering = entity.tickCount != lastTick + 1;
         lastTick = entity.tickCount;
 
-        brake(entity, level, movement, speed);
+        brake(entity, level, movement);
         if (level instanceof ServerLevel serverLevel) {
             FoliageEffects.play(serverLevel, entity, state, pos, movement, entering);
         }
@@ -45,20 +51,41 @@ public final class FoliagePassage {
                 : entity.position().subtract(entity.oldPosition());
     }
 
-    private static void brake(Entity entity, Level level, Vec3 movement, double speed) {
+    private static void brake(Entity entity, Level level, Vec3 movement) {
         boolean falling = movement.y < 0.0;
         // The shift key, not the crouching pose: a dive counts even without room to crouch.
         boolean diving = falling && entity.isShiftKeyDown() && !entity.onGround();
-        boolean buried = isFoliage(level, entity.blockPosition())
+        // Whatever is small would always be buried.
+        boolean buried = entity instanceof LivingEntity
+                && isFoliage(level, entity.blockPosition())
                 && isFoliage(level, BlockPos.containing(entity.getEyePosition()));
-        double drag = FoliageDrag.of(speed, buried, diving, CommonEntrypoint.resistance(level.isClientSide()));
+        double drag = FoliageDrag.of(
+                shareInFoliage(entity, level, movement),
+                buried,
+                diving,
+                CommonEntrypoint.resistance(level.isClientSide()));
 
-        entity.setDeltaMovement(entity.getDeltaMovement().scale(1.0 - drag));
+        Vec3 velocity = entity.getDeltaMovement();
+        // Only a body jumps: whatever is thrown is slowed along its way.
+        entity.setDeltaMovement(
+                entity instanceof LivingEntity ? FoliageDrag.brake(velocity, drag) : velocity.scale(1.0 - drag));
         // The momentum foliage absorbs softens the landing. A dive cuts through instead of resting
         // on the leaves: it keeps its whole fall distance.
         if (falling && !diving && entity.fallDistance > 0.0) {
             entity.fallDistance *= 1.0 - drag;
         }
+    }
+
+    /** How much of its movement an entity did in foliage: a fast one may only have reached it at the end. */
+    private static double shareInFoliage(Entity entity, Level level, Vec3 movement) {
+        AABB body = FoliageShedding.bodyOf(entity);
+        int steps = Mth.ceil(movement.length() / STEP);
+        int inside = 0;
+        for (int i = 0; i < steps; i++) {
+            AABB at = body.move(movement.scale(-(double) i / steps));
+            inside += BlockPos.betweenClosedStream(at).anyMatch(pos -> isFoliage(level, pos)) ? 1 : 0;
+        }
+        return Math.max(1, inside) / (double) steps;
     }
 
     private static boolean isFoliage(Level level, BlockPos pos) {

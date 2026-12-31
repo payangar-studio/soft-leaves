@@ -9,3 +9,6 @@ runs/
 # Backups Krita writes next to a texture source on save.
 *.kra~
 # mod:end
+
+# Written by the unit tests.
+/common/logs/
