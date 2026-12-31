@@ -73,9 +73,13 @@ public final class FoliageShedding {
                 : entity.getBoundingBox();
     }
 
-    /** The part of an entity that tears leaves off. */
+    /** The part of an entity that tears leaves off, at the end of its known movement. */
     public static AABB tearingBodyOf(Entity entity) {
         AABB body = bodyOf(entity);
+        if (entity.isClientAuthoritative()) {
+            // The server goes on from where the client told it was, until the next word from it.
+            body = body.move(entity.oldPosition().subtract(entity.position()));
+        }
         double slack = (1.0 - SNEAKING) / 2.0;
         return entity.isShiftKeyDown()
                 ? body.deflate(body.getXsize() * slack, 0.0, body.getZsize() * slack)

@@ -8,7 +8,8 @@
     "fabric-gametest": ["com.payangar.softleaves.gametest.FoliageServerGameTest"],
     "fabric-client-gametest": [
       "com.payangar.softleaves.gametest.FoliageClientGameTest",
-      "com.payangar.softleaves.client.moving.MovingLeavesClientGameTest"
+      "com.payangar.softleaves.client.moving.MovingLeavesClientGameTest",
+      "com.payangar.softleaves.client.moving.InsideFoliageClientGameTest"
     ]
   },
   "depends": {

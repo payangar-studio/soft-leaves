@@ -1,8 +1,12 @@
 package com.payangar.softleaves.client.moving;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
+import com.payangar.softleaves.client.foliage.FoliageSearch;
+import com.payangar.softleaves.client.inside.EyesInFoliage;
+import com.payangar.softleaves.client.inside.FoliageSight;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -20,12 +24,15 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Foliage that moves around whatever goes through it. The leaves blocks that may move leave the mesh of
- * their chunk section, and are drawn here, each frame, until they are still again.
+ * Foliage that moves around whatever goes through it, and opens around the eyes and before the body. The
+ * leaves blocks concerned leave the mesh of their chunk section, and are drawn here, each frame, until they
+ * are as in the mesh again.
  */
 public final class MovingLeaves {
     public static final MovingLeaves INSTANCE = new MovingLeaves();
@@ -41,6 +48,15 @@ public final class MovingLeaves {
 
     private static final int RELEASE_TICKS = 20;
 
+    /** The leaves this close to the eyes, in blocks, leave the mesh: beyond all that {@link EyesInFoliage} changes. */
+    private static final double EYES_REACH = 2.6;
+
+    /** They do when foliage is this close to the eyes, to be out of it before the eyes are in. */
+    private static final double EYES_NEAR = 1.0;
+
+    /** Farther than this in a tick, in blocks, the eyes are elsewhere. */
+    private static final double EYES_JUMP = FoliageMovers.MAX_SPEED;
+
     /** The longest frame the springs are simulated over, in seconds. */
     private static final float MAX_FRAME = 0.1F;
 
@@ -53,6 +69,12 @@ public final class MovingLeaves {
     final FoliageField field = new FoliageField();
     private final Long2ObjectOpenHashMap<LeavesQuads> quads = new Long2ObjectOpenHashMap<>();
     private final FoliageMovers movers = new FoliageMovers();
+    private final EyesInFoliage eyes = EyesInFoliage.INSTANCE;
+    /** Read by the client gametests too. */
+    final FoliageSight sight = new FoliageSight();
+    private Vec3 lastEyes = Vec3.ZERO;
+    /** Where the eyes go, in blocks per tick. */
+    private Vec3 eyesSpeed = Vec3.ZERO;
     private BooleanSupplier shaderPackInUse = () -> false;
     private BlockFaces faces;
     FoliagePipeline pipeline;
@@ -82,6 +104,12 @@ public final class MovingLeaves {
         return mesh && leaves.isHidden(pos.asLong());
     }
 
+    /** Whether the block is drawn here only: around the eyes, as a heap of leaves. */
+    public boolean isOutOfMesh(BlockPos pos) {
+        LeavesOutOfMesh.Block block = leaves.blocks().get(pos.asLong());
+        return block != null && block.isOut();
+    }
+
     /** A section shows a new mesh. May come from a worker: read before the next frame is drawn. */
     public void onMeshDisplayed(long section, long startedAt) {
         displayedMeshes.add(new DisplayedMesh(section, startedAt));
@@ -96,44 +124,77 @@ public final class MovingLeaves {
             quads.clear();
             field.clear();
             movers.clear();
+            sight.clear();
+            eyes.clear();
         }
         if (level == null) {
             return;
         }
         ticks++;
+        Vec3 camera = minecraft.gameRenderer.mainCamera().position();
+        eyesSpeed = camera.distanceTo(lastEyes) > EYES_JUMP ? Vec3.ZERO : camera.subtract(lastEyes);
+        lastEyes = camera;
         if (shaderPackInUse.getAsBoolean()) {
             field.clear();
             movers.clear();
+            sight.clear();
             hide(LongSets.EMPTY_SET);
             return;
         }
         if (ClientEntrypoint.SETTINGS.values().get(CommonEntrypoint.MOVING_FOLIAGE)) {
-            movers.find(level, minecraft.gameRenderer.mainCamera().position(), LEAD);
+            movers.find(level, camera, LEAD);
         } else {
             movers.clear();
         }
+        Vec3 body = bodyInSight(minecraft);
+        if (body == null) {
+            sight.clear();
+        } else {
+            sight.find(new FoliageSearch(level), camera, body);
+        }
         LongSet hidden = leaves.hidden();
-        LongSet close = reachable(LEAD, 0.0);
+        LongSet close = reachable(LEAD, 0.0, body);
         if (!hidden.containsAll(close)) {
-            LongSet more = reachable(FAR_LEAD, 0.0);
+            LongSet more = reachable(FAR_LEAD, 0.0, body);
             more.addAll(hidden);
             hide(more);
         } else if (ticks % RELEASE_TICKS == 0) {
-            LongSet kept = reachable(FAR_LEAD, RELEASE);
+            LongSet kept = reachable(FAR_LEAD, RELEASE, body);
             kept.retainAll(hidden);
             hide(kept);
             forgetUnloaded();
         }
     }
 
-    /** The leaves that something can move, now and within {@code lead} ticks. */
-    private LongSet reachable(int lead, double slack) {
+    /** In third person, the middle of the body the camera follows. */
+    private static @Nullable Vec3 bodyInSight(Minecraft minecraft) {
+        Entity body = minecraft.getCameraEntity();
+        if (body == null || !minecraft.gameRenderer.mainCamera().isDetached()) {
+            return null;
+        }
+        float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        return body.getPosition(partial).add(0.0, body.getBbHeight() * 0.5, 0.0);
+    }
+
+    /** The leaves that something can move or open, now and within {@code lead} ticks. */
+    private LongSet reachable(int lead, double slack, @Nullable Vec3 body) {
         LongSet reachable = new LongOpenHashSet();
         FoliageSearch foliage = new FoliageSearch(level);
         for (FoliageField.Spring spring : field.springs()) {
             foliage.collect(spring.at, spring.height, spring.radius + slack, reachable);
         }
         movers.collect(lead, slack, reachable);
+        if (body != null) {
+            sight.collect(lastEyes, body, lead > LEAD, slack, reachable);
+        }
+        int steps = 1 + (int) (eyesSpeed.length() * lead);
+        for (int i = 0; i <= steps; i++) {
+            Vec3 at = lastEyes.add(eyesSpeed.scale((double) lead * i / steps));
+            double near = EYES_NEAR + slack;
+            if (foliage.distanceTo(at, near) < near) {
+                foliage.collect(at, 0.0, EYES_REACH + slack, reachable);
+            }
+        }
         reachable.removeIf(this::isTranslucent);
         return reachable;
     }
@@ -184,11 +245,19 @@ public final class MovingLeaves {
         if (!minecraft.isPaused()) {
             movers.push(field, minecraft.getDeltaTracker(), seconds);
         }
+        Vec3 camera = minecraft.gameRenderer.mainCamera().position();
+        Vec3 body = bodyInSight(minecraft);
+        float speed = minecraft.player == null
+                ? 0.0F
+                : (float) (FoliageMovers.speedOf(minecraft.player).length() * FoliageMovers.TICKS_PER_SECOND);
+        eyes.advance(new FoliageSearch(level), camera, speed, seconds);
+        if (body != null) {
+            sight.advance(camera, body, seconds);
+        }
         if (leaves.blocks().isEmpty()) {
             return;
         }
-        Vec3 camera = minecraft.gameRenderer.mainCamera().position();
-        pipeline.prepare(field, camera);
+        pipeline.prepare(field, eyes, camera, body);
         submit(collector, pose, camera, false);
         submit(collector, pose, camera, true);
     }
@@ -226,12 +295,28 @@ public final class MovingLeaves {
                 long packed = positions.nextLong();
                 LeavesOutOfMesh.Block block = leaves.blocks().get(packed);
                 LeavesQuads leavesQuads = block.isDrawn() ? quadsOf(packed) : null;
-                if (leavesQuads != null && leavesQuads.opaque() == opaque) {
-                    BlockPos pos = BlockPos.of(packed);
-                    leavesQuads.draw(builder, pos, camera, block.isOut() && field.reaches(pos));
+                if (leavesQuads != null) {
+                    draw(leavesQuads, builder, BlockPos.of(packed), camera, block.isOut(), opaque);
                 }
             }
         });
+    }
+
+    private void draw(
+            LeavesQuads leavesQuads, VertexConsumer builder, BlockPos pos, Vec3 camera, boolean out, boolean opaque) {
+        boolean around = out && eyes.isAround(pos, camera);
+        if (leavesQuads.opaque() == opaque) {
+            float opening = out ? sight.opening(pos.asLong()) : 0.0F;
+            if (around || opening > 0.0F || out && field.reaches(pos)) {
+                leavesQuads.draw(builder, pos, camera, opening);
+            } else {
+                leavesQuads.drawStill(builder, pos, camera);
+            }
+        }
+        // Its planes have holes, whatever the graphics options do to the faces.
+        if (!opaque && around && eyes.heap() > 0.0F) {
+            leavesQuads.drawHeap(builder, pos, camera);
+        }
     }
 
     /** Null for a block no longer leaves, until the mesh without it is displayed. */

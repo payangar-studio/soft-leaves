@@ -13,6 +13,7 @@
   ],
   "client": [
     "client.AbstractClientPlayerMixin",
+    "client.EntityRendererMixin",
     "client.LevelRendererAccessor",
     "client.LevelRendererMixin",
     "client.ParticleEngineAccessor",

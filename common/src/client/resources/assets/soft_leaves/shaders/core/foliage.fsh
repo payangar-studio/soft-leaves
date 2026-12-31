@@ -2,6 +2,7 @@
 #extension GL_ARB_separate_shader_objects : require
 
 // Vanilla's core/block, with the texture sampled as core/terrain does: the leaves must look as in the mesh.
+// Around the eyes and before the body, whole pixels of the texture vanish, in an order that looks random.
 
 #include <minecraft:fog.glsl>
 #include <minecraft:globals.glsl>
@@ -14,10 +15,38 @@ layout(location = 0) in float sphericalVertexDistance;
 layout(location = 1) in float cylindricalVertexDistance;
 layout(location = 2) in vec4 vertexColor;
 layout(location = 3) in vec2 texCoord0;
+layout(location = 4) in vec3 fromEyes;
+layout(location = 5) flat in vec4 fading;
+layout(location = 6) flat in vec4 sight;
+layout(location = 7) flat in float shown;
 
 layout(location = 0) out vec4 fragColor;
 
+// What is left of the leaves between the camera and the body: fewer and fewer towards the line of sight.
+float leftBeforeBody() {
+    if (sight.w <= 0.0) {
+        return 1.0;
+    }
+    float far = length(sight.xyz);
+    vec3 ahead = sight.xyz / far;
+    float along = dot(fromEyes, ahead);
+    float off = length(fromEyes - ahead * along) / (0.8 + 1.8 * clamp(along / far, 0.0, 1.0));
+    float left = max(smoothstep(0.1, 1.0, off), smoothstep(far - 0.05, far + 0.5, along));
+    return mix(1.0, left, sight.w);
+}
+
+float leftAroundEyes() {
+    float away = length(fromEyes);
+    float left = fading.y > 0.0 ? smoothstep(fading.x, fading.y, away) : 1.0;
+    return fading.w > 0.0 ? left * (1.0 - smoothstep(fading.z, fading.w, away)) : left;
+}
+
 void main() {
+    vec2 pixel = floor(texCoord0 * vec2(textureSize(Sampler0, 0)));
+    float order = fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453);
+    if (order >= shown * leftAroundEyes() * leftBeforeBody()) {
+        discard;
+    }
     vec2 texel = 1.0 / vec2(textureSize(Sampler0, 0));
     vec4 color = UseRgss == 1 ? sampleRGSS(Sampler0, texCoord0, texel) : sampleNearest(Sampler0, texCoord0, texel);
     color *= vertexColor * ColorModulator;

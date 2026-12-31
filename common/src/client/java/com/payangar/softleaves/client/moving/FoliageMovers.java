@@ -1,5 +1,6 @@
 package com.payangar.softleaves.client.moving;
 
+import com.payangar.softleaves.client.foliage.FoliageSearch;
 import com.payangar.softleaves.client.moving.FoliageField.Pusher;
 import com.payangar.softleaves.foliage.FoliageShedding;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -36,7 +37,7 @@ final class FoliageMovers {
     private static final double FULL_WIDTH = 0.6;
 
     /** Faster, in blocks per tick, a movement is a teleport. */
-    private static final double MAX_SPEED = 4.0;
+    static final double MAX_SPEED = 4.0;
 
     /** A body pushes in full once this deep in a block. */
     private static final double FULL_DEPTH = 0.25;
@@ -47,7 +48,7 @@ final class FoliageMovers {
     /** The springs push away from a segment within the body, this far from its feet and its head. */
     private static final double FEET = 0.2;
 
-    private static final double TICKS_PER_SECOND = 20.0;
+    static final double TICKS_PER_SECOND = 20.0;
 
     private FoliageSearch foliage;
     private List<LivingEntity> bodies = List.of();
@@ -167,7 +168,7 @@ final class FoliageMovers {
     }
 
     /** In blocks per tick, none for a teleport: the velocity of an entity is not known for the others' players. */
-    private static Vec3 speedOf(Entity entity) {
+    static Vec3 speedOf(Entity entity) {
         if (isFrozen(entity)) {
             return Vec3.ZERO;
         }

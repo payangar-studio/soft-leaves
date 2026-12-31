@@ -10,6 +10,7 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.payangar.softleaves.CommonEntrypoint;
+import com.payangar.softleaves.client.inside.EyesInFoliage;
 import com.payangar.softleaves.mixin.client.LevelRendererAccessor;
 import java.nio.ByteBuffer;
 import java.util.List;
@@ -20,12 +21,14 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 
 /**
- * Draws blocks as the terrain does, with a vertex shader that moves them by the springs. The springs go to
- * the shader as a texture, all a render type can carry.
+ * Draws blocks as the terrain does, with shaders that move them by the springs, and open them around the
+ * eyes and before the body. All of it goes to the shaders as a texture, all a render type can carry.
  */
 public final class FoliagePipeline {
     /** The name the shader gives to the texture. */
@@ -33,11 +36,14 @@ public final class FoliagePipeline {
 
     private static final Identifier SPRINGS_TEXTURE = id("dynamic/springs");
 
-    /** A first line holds their number, then each spring has its own. */
+    /** A first line holds their number and the view, then each spring has its own. */
     private static final int LINES = 1 + FoliageField.MAX_SPRINGS;
 
     private static final int TEXELS = 4;
     private static final int LINE_BYTES = TEXELS * 4 * Float.BYTES;
+
+    /** The shader gives each place in the world its own offset, over this many blocks. */
+    private static final double PLACES = 64.0;
 
     private final RenderPipeline cutoutPipeline;
     private final RenderPipeline solidPipeline;
@@ -125,21 +131,31 @@ public final class FoliagePipeline {
         return Identifier.fromNamespaceAndPath(CommonEntrypoint.MOD_ID, path);
     }
 
-    /** Before the blocks are submitted, each frame. */
-    void prepare(FoliageField field, Vec3 camera) {
+    /**
+     * Before the blocks are submitted, each frame.
+     *
+     * @param body the one to keep in sight in third person, null in first person
+     */
+    void prepare(FoliageField field, EyesInFoliage eyes, Vec3 camera, @Nullable Vec3 body) {
         followTerrainSampler();
-        upload(field, camera);
+        upload(field, eyes, camera, body);
     }
 
-    /** Sends the springs to the shader, relative to the camera like the vertices. */
-    private void upload(FoliageField field, Vec3 camera) {
+    /** Sends the springs and the view to the shaders, relative to the camera like the vertices. */
+    private void upload(FoliageField field, EyesInFoliage eyes, Vec3 camera, @Nullable Vec3 body) {
         if (texture == null) {
             texture = new SpringsTexture();
             Minecraft.getInstance().getTextureManager().register(SPRINGS_TEXTURE, texture);
         }
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer data = stack.calloc(LINES * LINE_BYTES);
-            data.putFloat(0, field.springs().size());
+            boolean thirdPerson = body != null;
+            Vec3 sight = thirdPerson ? body.subtract(camera) : Vec3.ZERO;
+            data.putFloat(field.springs().size());
+            data.putFloat(eyes.glow()).putFloat(eyes.heap()).putFloat(thirdPerson ? 1.0F : 0.0F);
+            data.putFloat(place(camera.x)).putFloat(place(camera.y)).putFloat(place(camera.z)).putFloat(0.0F);
+            data.putFloat((float) sight.x).putFloat((float) sight.y).putFloat((float) sight.z).putFloat(0.0F);
+            data.putFloat(eyes.goneWithin(thirdPerson)).putFloat(eyes.wholeFrom(thirdPerson));
             int line = LINE_BYTES;
             for (FoliageField.Spring spring : field.springs()) {
                 Vec3 at = spring.at.subtract(camera);
@@ -154,6 +170,10 @@ public final class FoliagePipeline {
                     .createCommandEncoder()
                     .writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, TEXELS, LINES);
         }
+    }
+
+    private static float place(double coordinate) {
+        return (float) Mth.positiveModulo(coordinate, PLACES);
     }
 
     private static final class SpringsTexture extends AbstractTexture {

@@ -19,17 +19,29 @@ import net.minecraft.world.phys.Vec3;
  *
  * @param whole for a block that nothing moves
  * @param cut the same faces, each cut in four to bend
+ * @param heap what they turn into around the eyes
  * @param opaque whether the graphics options fill the holes of its texture
  */
-record LeavesQuads(Vertices whole, Vertices cut, boolean opaque) {
+record LeavesQuads(Vertices whole, Vertices cut, Vertices heap, boolean opaque) {
+    /** The alpha tells the shader what a vertex belongs to: a block that must coincide with the one of the mesh, */
+    private static final int STILL = 0;
+
+    /** a heap, */
+    private static final int HEAP = 1;
+
+    /** or the faces of a block out of the mesh, from this one, closed, by so many steps to fully open. */
+    private static final int CLOSED = 150;
+
+    private static final int OPENINGS = 100;
+
     /** Colours and light are kept apart from the floats: some of them would not survive as one. */
     private static final int FLOATS = 5;
 
     private static final int INTS = 2;
 
-    private record Vertices(float[] placed, int[] shaded) {}
+    record Vertices(float[] placed, int[] shaded) {}
 
-    private record Vertex(float x, float y, float z, float u, float v, int color, int light) {
+    record Vertex(float x, float y, float z, float u, float v, int color, int light) {
         Vertex halfway(Vertex other) {
             int sky = ((light >>> 16) + (other.light >>> 16)) / 2;
             int block = ((light & 0xFFFF) + (other.light & 0xFFFF)) / 2;
@@ -44,7 +56,7 @@ record LeavesQuads(Vertices whole, Vertices cut, boolean opaque) {
         }
     }
 
-    private static final class Builder {
+    static final class Builder {
         private final FloatArrayList placed = new FloatArrayList();
         private final IntArrayList shaded = new IntArrayList();
 
@@ -74,7 +86,7 @@ record LeavesQuads(Vertices whole, Vertices cut, boolean opaque) {
             }
         });
         boolean opaque = ModelBlockRenderer.forceOpaque(minecraft.options.cutoutLeaves().get(), state);
-        return new LeavesQuads(whole.build(), cut.build(), opaque);
+        return new LeavesQuads(whole.build(), cut.build(), FoliageHeap.bake(level, pos, state), opaque);
     }
 
     private static void cutInFour(List<Vertex> corners, Builder into) {
@@ -92,20 +104,30 @@ record LeavesQuads(Vertices whole, Vertices cut, boolean opaque) {
         }
     }
 
+    /** Draws the block over the one of the mesh, or as it was there. */
+    void drawStill(VertexConsumer builder, BlockPos pos, Vec3 camera) {
+        draw(whole, STILL, builder, pos, camera);
+    }
+
     /**
-     * Draws the block, relative to the camera.
+     * Draws the block out of the mesh, moved by the springs and opened by the eyes.
      *
-     * @param moves whether the springs reach it
+     * @param opening from 0 to 1, how far its foliage opens before the body
      */
-    void draw(VertexConsumer builder, BlockPos pos, Vec3 camera, boolean moves) {
-        Vertices vertices = moves ? cut : whole;
+    void draw(VertexConsumer builder, BlockPos pos, Vec3 camera, float opening) {
+        draw(cut, CLOSED + Math.round(OPENINGS * opening), builder, pos, camera);
+    }
+
+    void drawHeap(VertexConsumer builder, BlockPos pos, Vec3 camera) {
+        draw(heap, HEAP, builder, pos, camera);
+    }
+
+    private static void draw(Vertices vertices, int alpha, VertexConsumer builder, BlockPos pos, Vec3 camera) {
         float[] placed = vertices.placed;
         int[] shaded = vertices.shaded;
         float x = (float) (pos.getX() - camera.x);
         float y = (float) (pos.getY() - camera.y);
         float z = (float) (pos.getZ() - camera.z);
-        // The shader leaves a transparent vertex where it is.
-        int alpha = moves ? 0xFF : 0;
         for (int i = 0, j = 0; i < placed.length; i += FLOATS, j += INTS) {
             builder.addVertex(x + placed[i], y + placed[i + 1], z + placed[i + 2])
                     .setColor(ARGB.color(alpha, shaded[j]))
