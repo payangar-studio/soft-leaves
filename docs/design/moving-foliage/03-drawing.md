@@ -20,7 +20,11 @@ This page is technical: how the blocks out of the mesh are drawn each frame.
   game on the Vulkan backend: with the springs in a texture, the image is the
   same, pixel for pixel, as with the displacement computed on the CPU.
 - **Decision.** The springs go through a texture for that reason: the drawing
-  needs no mixin, and nothing in vanilla's render loop knows about the mod.
+  injects nothing, and nothing in vanilla's render loop knows about the mod.
+- **Decision.** The fragment shader samples the atlas as the terrain's does, with
+  a copy of the sampler of the terrain, read through an accessor. Sodium lets the
+  player choose its filter: any other sampler changes the edges of the pixels of a
+  leaf as it leaves the mesh.
 
 | Ruled out | Why |
 |---|---|
@@ -30,7 +34,7 @@ This page is technical: how the blocks out of the mesh are drawn each frame.
 
 ## The quads of a block
 
-They are made by vanilla's own `ModelBlockRenderer`, from the model the mod
+They are made by the renderer that builds the meshes, from the model the mod
 wrapped: same faces, same tint, same light, same ambient occlusion as in the
 mesh. Each face is kept twice: whole, for a block that nothing pushes, and cut
 in four, for it to bend. The cut follows the diagonal the game splits the face
@@ -46,6 +50,10 @@ are integers, kept apart from the floats.
 | The pipelines, registered so that a reload builds them | `RenderPipelines.register` | `RegisterRenderPipelinesEvent` |
 | The frame | `LevelRenderEvents.COLLECT_SUBMITS` | `SubmitCustomGeometryEvent` |
 | The tick | `ClientTickEvents.END_CLIENT_TICK` | `ClientTickEvent.Post` |
+| The quads of a block | Its `Renderer`, which Sodium replaces | Vanilla's `ModelBlockRenderer` |
+
+- **Fact.** Fabric's renderer does not shade quite like vanilla's: some corners
+  come out lighter or darker.
 
 - **Decision.** Everything else is in `common`. The loaders' entrypoints register
   these events and call it: events rather than one shared mixin each.
@@ -74,8 +82,9 @@ pack, as [From inside](../inside-foliage/00-overview.md) needs?
 
 ## Tests
 
-- A screenshot of a pig in foliage, on Fabric, compared with a reference; the same
-  with Sodium.
+- On Fabric, a hedge drawn by the mod is compared, pixel by pixel, with the same in
+  the mesh, by day, by night, with opaque leaves; then a body moves it, and an
+  arrow. The same with Sodium. No reference image: both are taken in the same run.
 - On NeoForge, no client gametest exists. The boot self-test builds the
   pipelines, so a shader that does not compile fails it. The look is checked by
   a person, in game.

@@ -79,6 +79,8 @@ and a block that is no longer leaves is dropped at once.
 
 - An empty section answers that its work started at 0: it holds nothing, so a
   hidden block is out, and one that comes back is not there yet.
+- The renderer dates the meshes with the clock of the game, `Util.getNanos`, not
+  with the one of Java: a request is dated with the same.
 - The signal may come from a worker: it is only queued there, and read once per
   frame, before drawing.
 - A request made while Sodium builds a section for the first time may be lost: a
