@@ -16,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.function.BiFunction;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -50,6 +51,8 @@ public final class FoliagePipeline {
     private final BiFunction<String, RenderSetup, RenderType> renderTypes;
     private RenderType cutout;
     private RenderType solid;
+    private RenderType packCutout;
+    private RenderType packSolid;
     private SpringsTexture texture;
     private GpuSampler copiedSampler;
     /** Read by the client gametests too. */
@@ -78,6 +81,11 @@ public final class FoliagePipeline {
         return opaque ? solid : cutout;
     }
 
+    /** Those a shader pack draws with its program of the terrain. */
+    RenderType packRenderType(boolean opaque) {
+        return opaque ? packSolid : packCutout;
+    }
+
     private static RenderPipeline.Builder pipeline(RenderPipeline.Snippet block, String name) {
         return RenderPipeline.builder(block)
                 .withBindGroupLayout(BindGroupLayout.builder()
@@ -89,12 +97,14 @@ public final class FoliagePipeline {
                 .withColorTargetState(ColorTargetState.DEFAULT);
     }
 
-    private RenderSetup setup(RenderPipeline pipeline) {
+    private RenderSetup.RenderSetupBuilder setup(RenderPipeline pipeline) {
         return RenderSetup.builder(pipeline)
                 .useLightmap()
-                .withTexture(SPRINGS, SPRINGS_TEXTURE)
-                .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, () -> blockSampler)
-                .createRenderSetup();
+                .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, () -> blockSampler);
+    }
+
+    private RenderSetup springsSetup(RenderPipeline pipeline) {
+        return setup(pipeline).withTexture(SPRINGS, SPRINGS_TEXTURE).createRenderSetup();
     }
 
     /**
@@ -102,7 +112,7 @@ public final class FoliagePipeline {
      * the terrain's own may be closed before this frame is drawn, once an option has changed. A render
      * type keeps the first sampler it is given: a new one takes new render types.
      */
-    private void followTerrainSampler() {
+    void followTerrainSampler() {
         GpuSampler terrain =
                 ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).softleaves$getChunkLayerSampler();
         if (cutout != null && (terrain == null || terrain == copiedSampler)) {
@@ -123,8 +133,12 @@ public final class FoliagePipeline {
                             terrain.getMaxAnisotropy(),
                             terrain.getMaxLod());
         }
-        cutout = renderTypes.apply("moving_foliage_cutout", setup(cutoutPipeline));
-        solid = renderTypes.apply("moving_foliage_solid", setup(solidPipeline));
+        cutout = renderTypes.apply("moving_foliage_cutout", springsSetup(cutoutPipeline));
+        solid = renderTypes.apply("moving_foliage_solid", springsSetup(solidPipeline));
+        packCutout = renderTypes.apply(
+                "moving_foliage_pack_cutout", setup(RenderPipelines.CUTOUT_BLOCK).createRenderSetup());
+        packSolid = renderTypes.apply(
+                "moving_foliage_pack_solid", setup(RenderPipelines.SOLID_BLOCK).createRenderSetup());
     }
 
     private static Identifier id(String path) {

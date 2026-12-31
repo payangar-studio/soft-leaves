@@ -23,14 +23,20 @@ public record SodiumBlockFaces(BlockFaces flat) implements BlockFaces {
     public static final String MOD_ID = "sodium";
 
     @Override
-    public void collect(ClientLevel level, BlockPos pos, BlockState state, BlockStateModel model, Corners corners) {
+    public void collect(
+            ClientLevel level,
+            BlockPos pos,
+            BlockState state,
+            BlockStateModel model,
+            boolean occlusion,
+            Corners corners) {
         if (!isBlended(state.getBlock())
                 || Minecraft.getInstance().options.biomeBlendRadius().get() == 0) {
-            flat.collect(level, pos, state, model, corners);
+            flat.collect(level, pos, state, model, occlusion, corners);
             return;
         }
         int tint = BiomeColors.getAverageFoliageColor(level, pos);
-        flat.collect(level, pos, state, model, (x, y, z, u, v, color, light) -> {
+        flat.collect(level, pos, state, model, occlusion, (x, y, z, u, v, color, light) -> {
             int blended = blendedTint(level, Vec3.atLowerCornerOf(pos).add(x - 0.5, y - 0.5, z - 0.5));
             corners.add(x, y, z, u, v, retint(color, tint, blended), light);
         });

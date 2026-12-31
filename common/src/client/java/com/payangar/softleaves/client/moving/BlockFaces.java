@@ -19,12 +19,25 @@ public interface BlockFaces {
         void add(float x, float y, float z, float u, float v, int color, int light);
     }
 
-    void collect(ClientLevel level, BlockPos pos, BlockState state, BlockStateModel model, Corners corners);
+    /** @param occlusion whether the colours hold the ambient occlusion */
+    void collect(
+            ClientLevel level,
+            BlockPos pos,
+            BlockState state,
+            BlockStateModel model,
+            boolean occlusion,
+            Corners corners);
 
     /** Those of vanilla's meshes. */
-    static void vanilla(ClientLevel level, BlockPos pos, BlockState state, BlockStateModel model, Corners corners) {
+    static void vanilla(
+            ClientLevel level,
+            BlockPos pos,
+            BlockState state,
+            BlockStateModel model,
+            boolean occlusion,
+            Corners corners) {
         Minecraft minecraft = Minecraft.getInstance();
-        new ModelBlockRenderer(minecraft.options.ambientOcclusion().get(), true, minecraft.getBlockColors())
+        new ModelBlockRenderer(occlusion, true, minecraft.getBlockColors())
                 .tesselateBlock(
                         (x, y, z, quad, shading) -> {
                             for (int i = 0; i < 4; i++) {

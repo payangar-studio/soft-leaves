@@ -17,8 +17,7 @@
     "client.LevelRendererAccessor",
     "client.LevelRendererMixin",
     "client.ParticleEngineAccessor",
-    "client.ParticleResourcesAccessor",
-    "client.ScreenEffectRendererMixin"
+    "client.ParticleResourcesAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

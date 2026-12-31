@@ -14,11 +14,16 @@ final class FabricBlockFaces {
 
     /** A {@link BlockFaces}. */
     static void collect(
-            ClientLevel level, BlockPos pos, BlockState state, BlockStateModel model, BlockFaces.Corners corners) {
+            ClientLevel level,
+            BlockPos pos,
+            BlockState state,
+            BlockStateModel model,
+            boolean occlusion,
+            BlockFaces.Corners corners) {
         Minecraft minecraft = Minecraft.getInstance();
         Renderer renderer = Renderer.get();
         renderer.altModelBlockRenderer(
-                        minecraft.options.ambientOcclusion().get(), true, minecraft.getBlockColors())
+                        occlusion, true, minecraft.getBlockColors())
                 .tesselateBlock(
                         renderer.quadEmitter(quad -> {
                             for (int i = 0; i < 4; i++) {
