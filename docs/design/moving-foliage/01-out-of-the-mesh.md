@@ -14,8 +14,12 @@ section, when, and how no hole and no double shows meanwhile.
 
 A block may be asked for the other way before the mesh is displayed: reached again
 while **Coming back**, or no longer reached while **Leaving**. One rule covers every
-order: the displayed mesh holds the block, or not, by what was asked when the work on
-that mesh started, and the mod draws the block exactly when that mesh does not hold it.
+order: a displayed mesh is only sure when its work started after the last request. An
+older one may hold the block or not, because the workers read the set of hidden blocks
+as they go: the mod then draws the block over it, not displaced.
+
+- **Decision.** In doubt, drawn twice rather than not at all: a still double coincides
+  with the original and cannot be seen, a hole can.
 
 1. Each tick, the mod collects the leaves that the springs, the bodies, the
    projectiles and the eyes can reach within 3 ticks, and in third person those of
