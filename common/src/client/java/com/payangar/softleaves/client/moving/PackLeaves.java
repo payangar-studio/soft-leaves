@@ -191,7 +191,9 @@ final class PackLeaves {
                 .setUv(
                         copies == null ? blended[U] : copies.u(blended[U], step),
                         copies == null ? blended[V] : copies.v(blended[V], step))
-                .setLight(Math.round(blended[SKY]) << 16 | Math.round(blended[BLOCK]));
+                .setLight(Math.round(blended[SKY]) << 16 | Math.round(blended[BLOCK]))
+                // The vertices for a pack have one, worked out from the four corners.
+                .setNormal(0.0F, 1.0F, 0.0F);
     }
 
     private void blend(float across, float along) {
