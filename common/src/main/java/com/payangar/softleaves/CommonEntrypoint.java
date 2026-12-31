@@ -20,6 +20,10 @@ public final class CommonEntrypoint {
     public static final Setting<Double> RESISTANCE =
             CONFIG.define(Setting.decimal("resistance", Scope.SERVER, 1.0, 0.0, 3.0));
 
+    /** Whether foliage moves around whatever goes through it, on this client's screen. */
+    public static final Setting<Boolean> MOVING_FOLIAGE =
+            CONFIG.define(Setting.bool("moving_foliage", Scope.CLIENT, true));
+
     /**
      * The mod's settings, which {@link #NETWORK} syncs and the client entrypoint gives to the
      * generated config screen.

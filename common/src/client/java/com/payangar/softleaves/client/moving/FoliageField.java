@@ -3,6 +3,7 @@ package com.payangar.softleaves.client.moving;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -210,6 +211,16 @@ final class FoliageField {
 
     private static float force(float speed) {
         return Mth.lerp(speed / (speed + FORCE_HALF_SPEED), STILL_FORCE, MAX_FORCE);
+    }
+
+    /** Whether foliage moves anywhere in a block. */
+    boolean reaches(BlockPos pos) {
+        for (Spring spring : springs) {
+            if (FoliageSearch.reaches(spring.at, spring.height, spring.radius, pos.getX(), pos.getY(), pos.getZ())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** How far foliage is pushed at a point. The shader {@code core/foliage.vsh} holds the same formula. */

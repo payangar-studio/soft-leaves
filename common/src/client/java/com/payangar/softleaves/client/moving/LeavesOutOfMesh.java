@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.function.LongSupplier;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.Util;
 
 /**
  * Which leaves blocks are left out of the mesh of their chunk section, and which ones the mod draws. A
@@ -22,7 +23,7 @@ final class LeavesOutOfMesh {
     private final Long2ObjectOpenHashMap<Block> blocks = new Long2ObjectOpenHashMap<>();
     private final LongSupplier clock;
 
-    /** @param clock the one that dates the meshes, {@link System#nanoTime} */
+    /** @param clock the one that dates the meshes, {@link Util#getNanos} */
     LeavesOutOfMesh(LongSupplier clock) {
         this.clock = clock;
     }

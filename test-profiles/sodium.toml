@@ -1,0 +1,4 @@
+# Sodium builds and draws the terrain its own way: moving leaves must leave its
+# meshes, and look like them, as with vanilla's.
+ci = true
+mods = ["sodium@mc26.3-0.9.4-fabric"]
