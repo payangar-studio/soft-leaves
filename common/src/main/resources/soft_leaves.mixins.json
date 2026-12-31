@@ -12,8 +12,8 @@
   ],
   "client": [
     "client.AbstractClientPlayerMixin",
-    "client.ParticleAccessor",
-    "client.ParticleEngineMixin",
+    "client.ParticleEngineAccessor",
+    "client.ParticleResourcesAccessor",
     "client.ScreenEffectRendererMixin"
   ],
   "injectors": {
