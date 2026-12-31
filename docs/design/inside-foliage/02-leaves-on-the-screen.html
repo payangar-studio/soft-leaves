@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leaves on the screen · Soft Leaves</title>
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--fg:#1d1c1a;--muted:#5f5b53;--rule:#d9d5cc;--accent:#3f7d3a;
+--accent-soft:#e3eedc;--built:#2f5f8f;--built-soft:#e0eaf4;--warn:#96590f;--warn-soft:#f6ebd8;--mark-fg:#ffffff;color-scheme:light dark}
+@media (prefers-color-scheme: dark){:root{--bg:#161614;--card:#1f1f1c;--fg:#ecebe6;--muted:#a39f96;--rule:#3a3833;
+--accent:#7cc36f;--accent-soft:#22331f;--built:#86b7e6;--built-soft:#1b2a39;--warn:#e0a85a;--warn-soft:#362916;--mark-fg:#11210e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+code{font-family:ui-monospace,"Cascadia Code",Menlo,monospace;font-size:.88em;overflow-wrap:anywhere}
+.layout{display:flex;gap:2.5rem;max-width:70rem;margin:0 auto;padding:0 16px}
+nav.side{flex:0 0 15rem;padding:2rem 0;position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow:auto}
+details.menu{display:none}
+nav ul{list-style:none;margin:0;padding:0}
+nav ul ul{padding-left:.9rem;border-left:1px solid var(--rule);margin-left:.6rem}
+nav a{display:block;padding:.2rem .6rem;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav a:hover{background:var(--accent-soft)}
+nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{flex:1;min-width:0;max-width:48rem;padding:2rem 0 4rem}
+.crumbs{font-size:.88rem;color:var(--muted);margin-bottom:.6rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.35rem;line-height:1.3;margin:2rem 0 .7rem;scroll-margin-top:1rem}
+h3{font-size:1.05rem;margin:1.6rem 0 .5rem}
+.lead{font-size:1.1rem;margin:.3rem 0 0}
+.technical{color:var(--built);border-left:4px solid var(--built);background:var(--built-soft);padding:.5rem .8rem;margin:.8rem 0}
+.part{margin-top:2.6rem;border-top:3px solid var(--accent);padding-top:.7rem}
+.part.built{border-color:var(--built)}
+.label{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:.15rem .6rem;background:var(--accent-soft);color:var(--accent)}
+.built .label{background:var(--built-soft);color:var(--built)}
+.part>h2:first-of-type{margin-top:.7rem}
+.scroll{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;vertical-align:top;padding:.45rem .7rem;border-bottom:1px solid var(--rule)}
+th{color:var(--muted);font-weight:600}
+table.wide{min-width:34rem}
+td code{white-space:nowrap}
+.note{border-radius:8px;padding:.6rem .9rem;margin:.8rem 0;border:1px solid var(--rule);background:var(--card)}
+.note b.tag{display:inline-block;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;margin-right:.5rem;color:var(--accent)}
+.note.fact b.tag{color:var(--built)}
+.note.question{border-color:var(--warn);background:var(--warn-soft)}
+.note.question b.tag{color:var(--warn)}
+.never{border-left:4px solid var(--warn);background:var(--warn-soft);padding:.5rem 1rem;margin:1rem 0;border-radius:0 8px 8px 0}
+.never p{margin:.2rem 0;font-weight:600}
+.never ul{margin:.3rem 0}
+figure{margin:1.2rem 0}
+.diagram{overflow-x:auto;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:8px}
+.diagram svg{display:block;margin:0 auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+figcaption{font-size:.93rem;margin-top:.5rem}
+figcaption .title{color:var(--muted);margin:0 0 .3rem}
+ol.legend{list-style:none;counter-reset:n;padding:0;margin:.3rem 0}
+ol.legend li{counter-increment:n;position:relative;padding-left:2rem;margin:.3rem 0}
+ol.legend li::before{content:counter(n);position:absolute;left:0;top:.1rem;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--accent);color:var(--mark-fg);font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+svg text{fill:var(--fg);font-size:13px}
+svg text.b{font-weight:700}
+svg text.m{fill:var(--muted);font-size:12px}
+svg .box{fill:var(--bg);stroke:var(--muted);stroke-width:1.3}
+svg .g{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .t{fill:var(--built-soft);stroke:var(--built);stroke-width:1.5}
+svg .w{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .line{fill:none;stroke:var(--fg);stroke-width:1.5}
+svg .dash{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 4}
+svg .lane{stroke:var(--rule);stroke-width:1.5}
+svg .head{fill:var(--fg)}
+svg .dot{fill:var(--fg)}
+svg circle.mk{fill:var(--accent);stroke:none}
+svg text.mk{fill:var(--mark-fg);font-size:11.5px;font-weight:700}
+@media (max-width:860px){
+.layout{display:block}
+nav.side{display:none}
+details.menu{display:block;margin-top:12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:.5rem .7rem}
+details.menu summary{cursor:pointer;font-weight:600}
+main{padding-top:1.2rem}
+h1{font-size:1.65rem}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Wiki"><ul><li><a href="../index.html">Home</a></li><li><a href="../passing-through/index.html">Passing through foliage</a></li><li><a href="../moving-foliage/index.html">Moving foliage</a><ul><li><a href="../moving-foliage/01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="../moving-foliage/02-springs.html">Springs</a></li><li><a href="../moving-foliage/03-drawing.html">Drawing</a></li></ul></li><li><a href="index.html">From inside</a><ul><li><a href="01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="02-leaves-on-the-screen.html" aria-current="page">Leaves on the screen</a></li></ul></li></ul></nav>
+<details class="menu"><summary>All pages</summary><nav aria-label="Wiki"><ul><li><a href="../index.html">Home</a></li><li><a href="../passing-through/index.html">Passing through foliage</a></li><li><a href="../moving-foliage/index.html">Moving foliage</a><ul><li><a href="../moving-foliage/01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="../moving-foliage/02-springs.html">Springs</a></li><li><a href="../moving-foliage/03-drawing.html">Drawing</a></li></ul></li><li><a href="index.html">From inside</a><ul><li><a href="01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="02-leaves-on-the-screen.html" aria-current="page">Leaves on the screen</a></li></ul></li></ul></nav></details>
+<main>
+<div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <a href="index.html">From inside</a> &rsaquo; <span>Leaves on the screen</span></div>
+<h1>Leaves on the screen</h1>
+<p class="technical">Technical page: what is drawn over the view with the head in foliage.</p><section class="part built"><span class="label">How it is built</span><h2>The vignette</h2><p>One texture per tree, of 8 images, each 160 pixels wide. They are shown one after the other, 0.8 image per second when still, up to 21 with speed. The view under it darkens with depth.</p><h2>The leaves that brush past</h2><p>They stand in the world, not on the screen: 140 at most, in a box of 0.65 block around the eyes. Turning the head or walking sweeps them the right way with no rule for it.</p><figure><div class="diagram"><svg width="640" height="440" viewBox="0 0 640 440" role="img" aria-label="The life of a leaf on the screen: passing, falling or fading, gone"><defs><marker id="a16" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"/></marker></defs><circle cx="320" cy="20" r="8" class="dot"/><path d="M320 28 L320 98" class="line" marker-end="url(#a16)"/><circle cx="320" cy="62" r="10" class="mk"/><text x="320" y="66" text-anchor="middle" class="mk">1</text><text x="336" y="66" text-anchor="start" class="m">the eyes move into new space</text><rect x="230" y="100" width="180" height="56" rx="8" class="g"/><text x="320.0" y="124.0" text-anchor="middle" class="b">Passing</text><text x="320.0" y="141.0" text-anchor="middle" class="m">brushes past the eyes</text><rect x="40" y="240" width="180" height="56" rx="8" class="t"/><text x="130.0" y="264.0" text-anchor="middle" class="b">Falling</text><text x="130.0" y="281.0" text-anchor="middle" class="m">brakes, swings down</text><rect x="420" y="240" width="180" height="56" rx="8" class="w"/><text x="510.0" y="264.0" text-anchor="middle" class="b">Fading</text><text x="510.0" y="281.0" text-anchor="middle" class="m">shrinks as it goes on</text><path d="M260 156 L150 238" class="line" marker-end="url(#a16)"/><circle cx="205" cy="197" r="10" class="mk"/><text x="205" y="201" text-anchor="middle" class="mk">3</text><text x="190" y="190" text-anchor="end" class="m">eyes stop, can brake</text><text x="176" y="206" text-anchor="end" class="m">on the screen</text><path d="M380 156 L490 238" class="line" marker-end="url(#a16)"/><circle cx="435" cy="197" r="10" class="mk"/><text x="435" y="201" text-anchor="middle" class="mk">4</text><text x="450" y="190" text-anchor="start" class="m">eyes stop,</text><text x="464" y="206" text-anchor="start" class="m">it cannot</text><circle cx="320" cy="390" r="11" class="box"/><circle cx="320" cy="390" r="5" class="dot"/><text x="320" y="422" text-anchor="middle" class="m">gone</text><path d="M320 156 L320 377" class="line" marker-end="url(#a16)"/><circle cx="320" cy="268" r="10" class="mk"/><text x="320" y="272" text-anchor="middle" class="mk">2</text><rect x="270" y="219" width="100" height="18" rx="3" class="box"/><text x="320" y="232" text-anchor="middle" class="m">out of the box</text><path d="M130 296 C130 370 220 390 307 390" class="line" marker-end="url(#a16)"/><circle cx="160" cy="358" r="10" class="mk"/><text x="160" y="362" text-anchor="middle" class="mk">5</text><text x="150" y="394" text-anchor="middle" class="m">out of the screen</text><path d="M510 296 C510 370 420 390 333 390" class="line" marker-end="url(#a16)"/><circle cx="480" cy="358" r="10" class="mk"/><text x="480" y="362" text-anchor="middle" class="mk">6</text><text x="490" y="394" text-anchor="middle" class="m">0.25 s</text></svg></div><figcaption><p class="title">The life of a leaf that brushes past.</p><ol class="legend"><li>Leaves enter at the far side of the box, as many for each stretch of the way: one after the other, never in waves.</li><li>A passing leaf ends when it leaves the box.</li><li>The eyes stop (under 0.5 block per second): up to 8 leaves that can brake in sight fall.</li><li>The others fade: they shrink as they go on.</li><li>A falling leaf ends when it leaves the screen.</li><li>A fading leaf is gone after 0.25 s.</li></ol></figcaption></figure><ul><li>They pass 1.5 times as fast as the eyes. When the eyes slow down, that speed follows in 0.12 s and never goes up.</li><li>They show only near the edges: nothing within the middle half of the screen.</li><li>When the eyes stop, up to 8 fall, by the speed kept over the last half second against a run (3.3 blocks per second). Each is given the longest braking that keeps it in sight, from 0.2 to 0.03 s.</li></ul><h2>Their textures</h2><p>The mod holds, for each of the 12 trees of the game, a sheet of 4 leaves and a sheet of the vignette. They hold no colour: each pixel is a place in the palette of the block, from its darkest colour to its brightest, or a pixel of its texture for a flower. The colour of the biome is laid over, as on the block.</p><div class="note"><b class="tag">Decision</b>The palette is read from the texture in use: a resource pack that changes the leaves changes those on the screen.</div><div class="note"><b class="tag">Decision</b>The leaves of another mod take the sheets of the oak, with their own palette.</div><div class="note"><b class="tag">Decision</b>Each painted texture is a <code>ReloadableTexture</code> of vanilla, which paints itself when it loads. Vanilla loads it again with the resources and frees it: no listener, and nothing to forget.</div><div class="note fact"><b class="tag">Fact</b>They were drawn by an AI, and are declared so on Modrinth.</div><h2>Where it is drawn</h2><p>Under vanilla's own overlays, as frost and the pumpkin are: before <code>MISC_OVERLAYS</code> on Fabric, below <code>CAMERA_OVERLAYS</code> on NeoForge. NeoForge draws its layers even when the interface is hidden, so the mod checks it.</p><h2>Tests</h2><ul><li>Unit tests: at a constant speed, as many leaves per block travelled whatever the frame rate; no leaf goes faster once the eyes slow down; none is left 3 s after they stop; none in the middle of the screen while passing.</li><li>Unit tests of the painting: a palette of two colours gives the darkest and the brightest; a mostly pink block keeps its pink.</li><li>A screenshot test, on Fabric, in an oak and in a cherry tree.</li></ul></section>
+</main>
+</div>
+</body>
+</html>

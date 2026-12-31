@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Springs · Soft Leaves</title>
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--fg:#1d1c1a;--muted:#5f5b53;--rule:#d9d5cc;--accent:#3f7d3a;
+--accent-soft:#e3eedc;--built:#2f5f8f;--built-soft:#e0eaf4;--warn:#96590f;--warn-soft:#f6ebd8;--mark-fg:#ffffff;color-scheme:light dark}
+@media (prefers-color-scheme: dark){:root{--bg:#161614;--card:#1f1f1c;--fg:#ecebe6;--muted:#a39f96;--rule:#3a3833;
+--accent:#7cc36f;--accent-soft:#22331f;--built:#86b7e6;--built-soft:#1b2a39;--warn:#e0a85a;--warn-soft:#362916;--mark-fg:#11210e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+code{font-family:ui-monospace,"Cascadia Code",Menlo,monospace;font-size:.88em;overflow-wrap:anywhere}
+.layout{display:flex;gap:2.5rem;max-width:70rem;margin:0 auto;padding:0 16px}
+nav.side{flex:0 0 15rem;padding:2rem 0;position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow:auto}
+details.menu{display:none}
+nav ul{list-style:none;margin:0;padding:0}
+nav ul ul{padding-left:.9rem;border-left:1px solid var(--rule);margin-left:.6rem}
+nav a{display:block;padding:.2rem .6rem;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav a:hover{background:var(--accent-soft)}
+nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{flex:1;min-width:0;max-width:48rem;padding:2rem 0 4rem}
+.crumbs{font-size:.88rem;color:var(--muted);margin-bottom:.6rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.35rem;line-height:1.3;margin:2rem 0 .7rem;scroll-margin-top:1rem}
+h3{font-size:1.05rem;margin:1.6rem 0 .5rem}
+.lead{font-size:1.1rem;margin:.3rem 0 0}
+.technical{color:var(--built);border-left:4px solid var(--built);background:var(--built-soft);padding:.5rem .8rem;margin:.8rem 0}
+.part{margin-top:2.6rem;border-top:3px solid var(--accent);padding-top:.7rem}
+.part.built{border-color:var(--built)}
+.label{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:.15rem .6rem;background:var(--accent-soft);color:var(--accent)}
+.built .label{background:var(--built-soft);color:var(--built)}
+.part>h2:first-of-type{margin-top:.7rem}
+.scroll{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;vertical-align:top;padding:.45rem .7rem;border-bottom:1px solid var(--rule)}
+th{color:var(--muted);font-weight:600}
+table.wide{min-width:34rem}
+td code{white-space:nowrap}
+.note{border-radius:8px;padding:.6rem .9rem;margin:.8rem 0;border:1px solid var(--rule);background:var(--card)}
+.note b.tag{display:inline-block;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;margin-right:.5rem;color:var(--accent)}
+.note.fact b.tag{color:var(--built)}
+.note.question{border-color:var(--warn);background:var(--warn-soft)}
+.note.question b.tag{color:var(--warn)}
+.never{border-left:4px solid var(--warn);background:var(--warn-soft);padding:.5rem 1rem;margin:1rem 0;border-radius:0 8px 8px 0}
+.never p{margin:.2rem 0;font-weight:600}
+.never ul{margin:.3rem 0}
+figure{margin:1.2rem 0}
+.diagram{overflow-x:auto;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:8px}
+.diagram svg{display:block;margin:0 auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+figcaption{font-size:.93rem;margin-top:.5rem}
+figcaption .title{color:var(--muted);margin:0 0 .3rem}
+ol.legend{list-style:none;counter-reset:n;padding:0;margin:.3rem 0}
+ol.legend li{counter-increment:n;position:relative;padding-left:2rem;margin:.3rem 0}
+ol.legend li::before{content:counter(n);position:absolute;left:0;top:.1rem;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--accent);color:var(--mark-fg);font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+svg text{fill:var(--fg);font-size:13px}
+svg text.b{font-weight:700}
+svg text.m{fill:var(--muted);font-size:12px}
+svg .box{fill:var(--bg);stroke:var(--muted);stroke-width:1.3}
+svg .g{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .t{fill:var(--built-soft);stroke:var(--built);stroke-width:1.5}
+svg .w{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .line{fill:none;stroke:var(--fg);stroke-width:1.5}
+svg .dash{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 4}
+svg .lane{stroke:var(--rule);stroke-width:1.5}
+svg .head{fill:var(--fg)}
+svg .dot{fill:var(--fg)}
+svg circle.mk{fill:var(--accent);stroke:none}
+svg text.mk{fill:var(--mark-fg);font-size:11.5px;font-weight:700}
+@media (max-width:860px){
+.layout{display:block}
+nav.side{display:none}
+details.menu{display:block;margin-top:12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:.5rem .7rem}
+details.menu summary{cursor:pointer;font-weight:600}
+main{padding-top:1.2rem}
+h1{font-size:1.65rem}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Wiki"><ul><li><a href="../index.html">Home</a></li><li><a href="../passing-through/index.html">Passing through foliage</a></li><li><a href="index.html">Moving foliage</a><ul><li><a href="01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="02-springs.html" aria-current="page">Springs</a></li><li><a href="03-drawing.html">Drawing</a></li></ul></li><li><a href="../inside-foliage/index.html">From inside</a><ul><li><a href="../inside-foliage/01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="../inside-foliage/02-leaves-on-the-screen.html">Leaves on the screen</a></li></ul></li></ul></nav>
+<details class="menu"><summary>All pages</summary><nav aria-label="Wiki"><ul><li><a href="../index.html">Home</a></li><li><a href="../passing-through/index.html">Passing through foliage</a></li><li><a href="index.html">Moving foliage</a><ul><li><a href="01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="02-springs.html" aria-current="page">Springs</a></li><li><a href="03-drawing.html">Drawing</a></li></ul></li><li><a href="../inside-foliage/index.html">From inside</a><ul><li><a href="../inside-foliage/01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="../inside-foliage/02-leaves-on-the-screen.html">Leaves on the screen</a></li></ul></li></ul></nav></details>
+<main>
+<div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <a href="index.html">Moving foliage</a> &rsaquo; <span>Springs</span></div>
+<h1>Springs</h1>
+<p class="technical">Technical page: how a body pushes foliage, and how it comes back. In game, it is what <a href="index.html">Moving foliage</a> describes.</p><section class="part built"><span class="label">How it is built</span><h2>The model</h2><p><code>FoliageField</code> holds at most 32 damped springs.</p><figure><div class="diagram"><svg width="660" height="330" viewBox="0 0 660 330" role="img" aria-label="Springs left along the way of a body push and drag the leaves around them"><defs><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"/></marker></defs><path d="M40 170 L560 170" class="dash" marker-end="url(#a8)"/><path d="M121 170 l4 -8 l5 16 l5 -16 l4 8" class="line"/><path d="M211 170 l4 -8 l5 16 l5 -16 l4 8" class="line"/><path d="M301 170 l4 -8 l5 16 l5 -16 l4 8" class="line"/><circle cx="400" cy="170" r="26" class="t"/><text x="400" y="174" text-anchor="middle">body</text><circle cx="310" cy="170" r="86" class="dash"/><path d="M310 170 L249 110" class="dash" marker-end="url(#a8)"/><text x="206" y="92" text-anchor="middle" class="m">radius</text><rect x="318" y="90" width="12" height="10" rx="2" class="g"/><path d="M325 88 L332 46" class="line" marker-end="url(#a8)"/><text x="338" y="42" text-anchor="start" class="m">push away</text><path d="M332 96 L392 96" class="line" marker-end="url(#a8)"/><text x="398" y="100" text-anchor="start" class="m">lean</text><text x="568" y="162" text-anchor="start" class="m">way of</text><text x="568" y="178" text-anchor="start" class="m">the body</text><text x="175" y="196" text-anchor="middle" class="m">0.4</text><path d="M130 184 L220 184" class="dash"/><circle cx="130" cy="146" r="10" class="mk"/><text x="130" y="150" text-anchor="middle" class="mk">1</text><circle cx="310" cy="275" r="10" class="mk"/><text x="310" y="279" text-anchor="middle" class="mk">2</text><circle cx="310" cy="62" r="10" class="mk"/><text x="310" y="66" text-anchor="middle" class="mk">3</text><circle cx="360" cy="80" r="10" class="mk"/><text x="360" y="84" text-anchor="middle" class="mk">4</text><rect x="440" y="236" width="200" height="76" rx="8" class="g"/><text x="540.0" y="262.0" text-anchor="middle" class="b">Sum over the springs</text><text x="540.0" y="279.0" text-anchor="middle" class="m">then limited: never more</text><text x="540.0" y="295.0" text-anchor="middle" class="m">than half a block</text><circle cx="440" cy="236" r="10" class="mk"/><text x="440" y="240" text-anchor="middle" class="mk">5</text></svg></div><figcaption><p class="title">How springs push foliage (a side view, one leaf shown).</p><ol class="legend"><li>Bodies leave a spring every 0.4 block along their way, as high as the body that left it.</li><li>Each spring reaches as far as its radius: half the width of the body, plus 0.65 block. Its push and its lean fade to 0 there.</li><li>A spring holds how far foliage is <b>open</b>: it pushes a leaf away from itself.</li><li>A spring holds how far foliage <b>leans</b>, a vector: it drags the leaf along.</li><li>The displacement of a point is the sum over the springs, then limited.</li></ol></figcaption></figure><div class="note"><b class="tag">Decision</b>Springs stand in the world, not on the blocks. Their number depends on the bodies, not on the size of the tree, and the leaves of two neighbouring blocks move together at the edge they share.</div><div class="note"><b class="tag">Decision</b>The springs are simulated on the CPU, once a frame, in steps of 10 ms at most, and the shader computes the displacement of each vertex. 32 springs cost less to send than thousands of vertices.</div><h2>What pushes</h2><figure><div class="diagram"><svg width="660" height="130" viewBox="0 0 660 130" role="img" aria-label="The life of a spring: held, loose, dropped"><defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"/></marker></defs><circle cx="18" cy="50" r="7" class="dot"/><path d="M26 50 L68 50" class="line" marker-end="url(#a9)"/><rect x="70" y="22" width="180" height="58" rx="8" class="t"/><text x="160.0" y="47.0" text-anchor="middle" class="b">Held</text><text x="160.0" y="64.0" text-anchor="middle" class="m">stiff: 320, damping 26</text><rect x="350" y="22" width="180" height="58" rx="8" class="w"/><text x="440.0" y="47.0" text-anchor="middle" class="b">Loose</text><text x="440.0" y="64.0" text-anchor="middle" class="m">90, damping 9</text><path d="M250 50 L348 50" class="line" marker-end="url(#a9)"/><circle cx="299" cy="34" r="10" class="mk"/><text x="299" y="38" text-anchor="middle" class="mk">1</text><path d="M530 50 L610 50" class="line" marker-end="url(#a9)"/><circle cx="622" cy="50" r="9" class="box"/><circle cx="622" cy="50" r="4" class="dot"/><circle cx="570" cy="34" r="10" class="mk"/><text x="570" y="38" text-anchor="middle" class="mk">2</text><text x="299" y="100" text-anchor="middle" class="m">nothing pushes it</text><text x="570" y="100" text-anchor="middle" class="m">once still</text></svg></div><figcaption><p class="title">A spring.</p><ol class="legend"><li>Nothing pushes it any more: it swings back past its rest.</li><li>Once still, it is dropped.</li></ol></figcaption></figure><div class="scroll"><table><thead><tr><th>Who</th><th>How</th></tr></thead><tbody><tr><td>A living body</td><td>The springs around it share its push. Held, a spring is stiff (320, damping 26): it follows. The push grows over the first quarter of a block, so that touching a bush does not open it at once</td></tr><tr><td>A projectile</td><td>It is gone by the next frame: it strikes the springs along its way since the last one, 1.7 times as hard, for 0.1 s</td></tr><tr><td>Nothing any more</td><td>The spring is loose (90, damping 9): it swings back past its rest, and is dropped once still</td></tr></tbody></table></div><h2>Values</h2><div class="scroll"><table class="wide"><thead><tr><th>Value</th><th>Is</th><th>What it does</th></tr></thead><tbody><tr><td>Opening</td><td>0.5</td><td>How far foliage opens around a walk</td></tr><tr><td>Force</td><td>0.35 when still, 1.7 at most, half of the way at 3.2 blocks per second</td><td>How much of it, by speed</td></tr><tr><td>Lean</td><td>0.3 at most, half at 7 blocks per second</td><td>How far foliage is dragged along</td></tr><tr><td>Memory of the entry</td><td>0.3 s</td><td>How long the speed of the entry is felt</td></tr></tbody></table></div><p>They come from the prototype, judged in game: a change to them is judged there too.</p><h2>Tests</h2><p>Unit tests, without the game: a spring let go settles within its time and passes its rest once; a body that stands still pushes less than one that runs; no displacement goes past the limit; the displacement is the same on both sides of the edge of two blocks; a full field leaves no spring for a further strike.</p></section>
+</main>
+</div>
+</body>
+</html>

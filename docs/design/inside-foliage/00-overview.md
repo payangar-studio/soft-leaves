@@ -42,6 +42,10 @@ camera in third person.
   of its biome. The leaves of another mod have the shapes of the oak, and
   their own colours.
 
+The heap and the opening before the camera do not depend on `moving_foliage`, which
+only stills foliage around bodies. Until the last brick, they are off while a shader
+pack is in use, as is all that leaves the mesh.
+
 What must never happen:
 
 - the screen full of a colour, or a face against the eyes;

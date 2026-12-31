@@ -25,6 +25,10 @@ What must never happen:
 - foliage left open with nothing in it;
 - a change of colour or of light as a block starts to move.
 
+With `moving_foliage` off, nothing pushes the springs: foliage stays still around
+bodies. The view from inside keeps working, and takes its blocks out of the mesh in
+the same way.
+
 ## How it is built
 
 A chunk's mesh cannot move. The leaves blocks that may move leave it, and are

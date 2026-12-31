@@ -46,9 +46,10 @@ away once the last one is done.
 
 ## Principles
 
-- **The event of a loader before a mixin.** A mixin stays only when no loader has
-  an event, or a vanilla way, for the same thing. Each one is listed in the page of
-  its feature, with its reason.
+- **The event of a loader before a mixin.** A mixin stays only when at least one of
+  the two loaders has no event for the same thing, and vanilla no way: one mixin in
+  `common` then serves both. Each one is listed in the page of its feature, with its
+  reason.
 - **Common before the loaders.** An entrypoint registers events and calls `common`.
 - **Nothing invented for one tree.** What a leaves block looks like is read from its
   texture and its colour: the leaves of other mods work.
@@ -58,7 +59,7 @@ away once the last one is done.
 | Key | Default | Range | Side | Effect |
 |---|---|---|---|---|
 | `resistance` | 1.0 | 0 to 3 | server | How hard foliage brakes |
-| `moving_foliage` | on | | client | Whether foliage moves around bodies |
+| `moving_foliage` | on | | client | Whether foliage moves around bodies. The view from inside does not depend on it |
 | `leaves_on_screen` | on | | client | Whether leaves are drawn over the view from inside |
 
 - **Decision.** No setting for the strength, nor for the look from inside: they were

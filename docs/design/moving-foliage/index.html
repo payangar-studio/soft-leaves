@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moving foliage · Soft Leaves</title>
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--fg:#1d1c1a;--muted:#5f5b53;--rule:#d9d5cc;--accent:#3f7d3a;
+--accent-soft:#e3eedc;--built:#2f5f8f;--built-soft:#e0eaf4;--warn:#96590f;--warn-soft:#f6ebd8;--mark-fg:#ffffff;color-scheme:light dark}
+@media (prefers-color-scheme: dark){:root{--bg:#161614;--card:#1f1f1c;--fg:#ecebe6;--muted:#a39f96;--rule:#3a3833;
+--accent:#7cc36f;--accent-soft:#22331f;--built:#86b7e6;--built-soft:#1b2a39;--warn:#e0a85a;--warn-soft:#362916;--mark-fg:#11210e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+code{font-family:ui-monospace,"Cascadia Code",Menlo,monospace;font-size:.88em;overflow-wrap:anywhere}
+.layout{display:flex;gap:2.5rem;max-width:70rem;margin:0 auto;padding:0 16px}
+nav.side{flex:0 0 15rem;padding:2rem 0;position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow:auto}
+details.menu{display:none}
+nav ul{list-style:none;margin:0;padding:0}
+nav ul ul{padding-left:.9rem;border-left:1px solid var(--rule);margin-left:.6rem}
+nav a{display:block;padding:.2rem .6rem;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav a:hover{background:var(--accent-soft)}
+nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{flex:1;min-width:0;max-width:48rem;padding:2rem 0 4rem}
+.crumbs{font-size:.88rem;color:var(--muted);margin-bottom:.6rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.35rem;line-height:1.3;margin:2rem 0 .7rem;scroll-margin-top:1rem}
+h3{font-size:1.05rem;margin:1.6rem 0 .5rem}
+.lead{font-size:1.1rem;margin:.3rem 0 0}
+.technical{color:var(--built);border-left:4px solid var(--built);background:var(--built-soft);padding:.5rem .8rem;margin:.8rem 0}
+.part{margin-top:2.6rem;border-top:3px solid var(--accent);padding-top:.7rem}
+.part.built{border-color:var(--built)}
+.label{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:.15rem .6rem;background:var(--accent-soft);color:var(--accent)}
+.built .label{background:var(--built-soft);color:var(--built)}
+.part>h2:first-of-type{margin-top:.7rem}
+.scroll{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;vertical-align:top;padding:.45rem .7rem;border-bottom:1px solid var(--rule)}
+th{color:var(--muted);font-weight:600}
+table.wide{min-width:34rem}
+td code{white-space:nowrap}
+.note{border-radius:8px;padding:.6rem .9rem;margin:.8rem 0;border:1px solid var(--rule);background:var(--card)}
+.note b.tag{display:inline-block;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;margin-right:.5rem;color:var(--accent)}
+.note.fact b.tag{color:var(--built)}
+.note.question{border-color:var(--warn);background:var(--warn-soft)}
+.note.question b.tag{color:var(--warn)}
+.never{border-left:4px solid var(--warn);background:var(--warn-soft);padding:.5rem 1rem;margin:1rem 0;border-radius:0 8px 8px 0}
+.never p{margin:.2rem 0;font-weight:600}
+.never ul{margin:.3rem 0}
+figure{margin:1.2rem 0}
+.diagram{overflow-x:auto;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:8px}
+.diagram svg{display:block;margin:0 auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+figcaption{font-size:.93rem;margin-top:.5rem}
+figcaption .title{color:var(--muted);margin:0 0 .3rem}
+ol.legend{list-style:none;counter-reset:n;padding:0;margin:.3rem 0}
+ol.legend li{counter-increment:n;position:relative;padding-left:2rem;margin:.3rem 0}
+ol.legend li::before{content:counter(n);position:absolute;left:0;top:.1rem;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--accent);color:var(--mark-fg);font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+svg text{fill:var(--fg);font-size:13px}
+svg text.b{font-weight:700}
+svg text.m{fill:var(--muted);font-size:12px}
+svg .box{fill:var(--bg);stroke:var(--muted);stroke-width:1.3}
+svg .g{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .t{fill:var(--built-soft);stroke:var(--built);stroke-width:1.5}
+svg .w{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .line{fill:none;stroke:var(--fg);stroke-width:1.5}
+svg .dash{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 4}
+svg .lane{stroke:var(--rule);stroke-width:1.5}
+svg .head{fill:var(--fg)}
+svg .dot{fill:var(--fg)}
+svg circle.mk{fill:var(--accent);stroke:none}
+svg text.mk{fill:var(--mark-fg);font-size:11.5px;font-weight:700}
+@media (max-width:860px){
+.layout{display:block}
+nav.side{display:none}
+details.menu{display:block;margin-top:12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:.5rem .7rem}
+details.menu summary{cursor:pointer;font-weight:600}
+main{padding-top:1.2rem}
+h1{font-size:1.65rem}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="side" aria-label="Wiki"><ul><li><a href="../index.html">Home</a></li><li><a href="../passing-through/index.html">Passing through foliage</a></li><li><a href="index.html" aria-current="page">Moving foliage</a><ul><li><a href="01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="02-springs.html">Springs</a></li><li><a href="03-drawing.html">Drawing</a></li></ul></li><li><a href="../inside-foliage/index.html">From inside</a><ul><li><a href="../inside-foliage/01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="../inside-foliage/02-leaves-on-the-screen.html">Leaves on the screen</a></li></ul></li></ul></nav>
+<details class="menu"><summary>All pages</summary><nav aria-label="Wiki"><ul><li><a href="../index.html">Home</a></li><li><a href="../passing-through/index.html">Passing through foliage</a></li><li><a href="index.html" aria-current="page">Moving foliage</a><ul><li><a href="01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="02-springs.html">Springs</a></li><li><a href="03-drawing.html">Drawing</a></li></ul></li><li><a href="../inside-foliage/index.html">From inside</a><ul><li><a href="../inside-foliage/01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="../inside-foliage/02-leaves-on-the-screen.html">Leaves on the screen</a></li></ul></li></ul></nav></details>
+<main>
+<div class="crumbs"><a href="../index.html">Home</a> &rsaquo; <span>Moving foliage</span></div>
+<h1>Moving foliage</h1>
+<p class="lead">Foliage opens around whatever goes through it, leans the way it goes, and swings back behind it.</p><section class="part game"><span class="label">In game</span><h2>What the player sees</h2><ul><li><b>Leaves part around a body</b>: a player, a mob, up to the 8 nearest within 16 blocks. They open a little around a body that stands still, and more as it goes faster, up to nearly five times as much.</li><li><b>They are dragged along</b> the way the body goes, a fall and a jump included, then let go: they swing back past their rest and settle in about a second.</li><li><b>The entry is felt</b>: foliage brakes a body within a few ticks, but opens at the speed it came in with, for a third of a second more.</li><li><b>Projectiles shake foliage too</b>, all along their way, up to 32 blocks from the camera: an arrow opens a tunnel that closes behind it.</li><li><b>Only what is touched moves</b>: leaves farther than 0.65 block from the body stay still, and the rest of the bush with them.</li><li>Moving leaves keep their texture, their colour, their light and their shading. Nothing tells them apart from still ones but their movement.</li></ul><div class="never"><p>What must never happen</p><ul><li>a hole, a leaf drawn twice or a flicker as a block starts or stops moving;</li><li>foliage left open with nothing in it;</li><li>a change of colour or of light as a block starts to move.</li></ul></div><p>With <code>moving_foliage</code> off, nothing pushes the springs: foliage stays still around bodies. The view from inside keeps working, and takes its blocks out of the mesh in the same way.</p></section><section class="part built"><span class="label">How it is built</span><h2>How the parts fit</h2><p>A chunk's mesh cannot move. The leaves blocks that may move leave it, and are drawn apart, each frame, until they are still again.</p><figure><div class="diagram"><svg width="660" height="250" viewBox="0 0 660 250" role="img" aria-label="How the parts of moving foliage fit"><defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"/></marker></defs><rect x="20" y="20" width="180" height="60" rx="8" class="t"/><text x="110.0" y="38.0" text-anchor="middle" class="b">MovingLeaves</text><text x="110.0" y="55.0" text-anchor="middle" class="m">lists the blocks</text><text x="110.0" y="71.0" text-anchor="middle" class="m">that may move</text><rect x="280" y="20" width="200" height="60" rx="8" class="t"/><text x="380.0" y="38.0" text-anchor="middle" class="b">Chunk section mesh</text><text x="380.0" y="55.0" text-anchor="middle" class="m">built again</text><text x="380.0" y="71.0" text-anchor="middle" class="m">without those blocks</text><rect x="20" y="170" width="180" height="60" rx="8" class="box"/><text x="110.0" y="196.0" text-anchor="middle" class="b">Bodies, projectiles</text><text x="110.0" y="213.0" text-anchor="middle" class="m">around the camera</text><rect x="280" y="170" width="160" height="60" rx="8" class="t"/><text x="360.0" y="196.0" text-anchor="middle" class="b">FoliageField</text><text x="360.0" y="213.0" text-anchor="middle" class="m">the springs</text><rect x="500" y="95" width="145" height="62" rx="8" class="g"/><text x="572.5" y="114.0" text-anchor="middle" class="b">Drawing</text><text x="572.5" y="131.0" text-anchor="middle" class="m">quads + vertex</text><text x="572.5" y="147.0" text-anchor="middle" class="m">shader</text><path d="M200 50 L278 50" class="line" marker-end="url(#a5)"/><circle cx="239" cy="36" r="10" class="mk"/><text x="239" y="40" text-anchor="middle" class="mk">2</text><path d="M110 168 L110 82" class="line" marker-end="url(#a5)"/><circle cx="110" cy="125" r="10" class="mk"/><text x="110" y="129" text-anchor="middle" class="mk">1</text><path d="M200 200 L278 200" class="line" marker-end="url(#a5)"/><circle cx="239" cy="186" r="10" class="mk"/><text x="239" y="190" text-anchor="middle" class="mk">3</text><path d="M480 50 L572 50 L572 93" class="line" marker-end="url(#a5)"/><circle cx="540" cy="50" r="10" class="mk"/><text x="540" y="54" text-anchor="middle" class="mk">4</text><path d="M440 200 L572 200 L572 159" class="line" marker-end="url(#a5)"/><circle cx="540" cy="200" r="10" class="mk"/><text x="540" y="204" text-anchor="middle" class="mk">4</text></svg></div><figcaption><p class="title">From a body to a leaf that moves. All of it on the client.</p><ol class="legend"><li>Each tick, <code>MovingLeaves</code> lists the leaves blocks that a body, a projectile or a spring can reach, now or within a few ticks.</li><li>Those blocks leave the mesh of their chunk section, which is built again: see <a href="01-out-of-the-mesh.html">Out of the mesh</a>.</li><li>Each frame, the bodies push the springs of <code>FoliageField</code>: see <a href="02-springs.html">Springs</a>.</li><li>Each frame, the blocks are drawn from quads kept in memory. A vertex shader displaces them by the springs: see <a href="03-drawing.html">Drawing</a>.</li></ol></figcaption></figure><p>Everything happens on the client, and nothing crosses the network: a client already knows where the bodies around are.</p><h2>Sub-pages</h2><div class="scroll"><table><thead><tr><th>Page</th><th>What it holds</th></tr></thead><tbody><tr><td><a href="01-out-of-the-mesh.html">Out of the mesh</a></td><td>Which blocks leave the mesh, when, and how no hole shows</td></tr><tr><td><a href="02-springs.html">Springs</a></td><td>How bodies push foliage, and how it comes back</td></tr><tr><td><a href="03-drawing.html">Drawing</a></td><td>The quads, the shader, and what changes with a shader pack</td></tr></tbody></table></div></section>
+</main>
+</div>
+</body>
+</html>

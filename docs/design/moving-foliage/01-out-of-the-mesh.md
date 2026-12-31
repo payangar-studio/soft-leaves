@@ -12,10 +12,16 @@ section, when, and how no hole and no double shows meanwhile.
 | **Out** | no | yes, displaced by the springs | Nothing can reach it any more |
 | **Coming back** | not the one displayed yet | yes, not displaced | A mesh started after the request is displayed |
 
+A block may be asked for the other way before the mesh is displayed: reached again
+while **Coming back**, or no longer reached while **Leaving**. One rule covers every
+order: the displayed mesh holds the block, or not, by what was asked when the work on
+that mesh started, and the mod draws the block exactly when that mesh does not hold it.
+
 1. Each tick, the mod collects the leaves that the springs, the bodies, the
-   projectiles and the eyes can reach within 3 ticks. When one of them is still
-   in the mesh, it takes out at once what they can reach within 12 ticks: a
-   walk through a wood asks for few rebuilds.
+   projectiles and the eyes can reach within 3 ticks, and in third person those of
+   the foliage that [opens before the camera](../inside-foliage/00-overview.md).
+   When one of them is still in the mesh, it takes out at once what they can reach
+   within 12 ticks: a walk through a wood asks for few rebuilds.
 2. Once a second, the blocks that nothing reaches by 0.6 block more go back.
 3. The set of hidden blocks is replaced, never changed: the workers that build
    the meshes read it. Then the time is taken, and the sections are marked dirty.

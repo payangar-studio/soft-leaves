@@ -5,63 +5,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Soft Leaves: design</title>
 <style>
-  :root {
-    --bg: #f7f6f2;
-    --fg: #1d1c1a;
-    --muted: #5f5b53;
-    --rule: #d9d5cc;
-    --accent: #3f7d3a;
-    color-scheme: light dark;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #161614;
-      --fg: #ecebe6;
-      --muted: #a39f96;
-      --rule: #34322e;
-      --accent: #7cc36f;
-    }
-  }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  main {
-    max-width: 46rem;
-    margin: 0 auto;
-    padding: 3rem 16px;
-  }
-  h1 {
-    margin: 0 0 0.25rem;
-    font-size: 2rem;
-  }
-  .id {
-    color: var(--muted);
-    font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
-  }
-  .empty {
-    margin-top: 2rem;
-    padding: 1rem 1.25rem;
-    border-left: 4px solid var(--accent);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
-  code {
-    font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
-    font-size: 0.92em;
-  }
+:root{--bg:#f7f6f2;--card:#ffffff;--fg:#1d1c1a;--muted:#5f5b53;--rule:#d9d5cc;--accent:#3f7d3a;
+--accent-soft:#e3eedc;--built:#2f5f8f;--built-soft:#e0eaf4;--warn:#96590f;--warn-soft:#f6ebd8;--mark-fg:#ffffff;color-scheme:light dark}
+@media (prefers-color-scheme: dark){:root{--bg:#161614;--card:#1f1f1c;--fg:#ecebe6;--muted:#a39f96;--rule:#3a3833;
+--accent:#7cc36f;--accent-soft:#22331f;--built:#86b7e6;--built-soft:#1b2a39;--warn:#e0a85a;--warn-soft:#362916;--mark-fg:#11210e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+code{font-family:ui-monospace,"Cascadia Code",Menlo,monospace;font-size:.88em;overflow-wrap:anywhere}
+.layout{display:flex;gap:2.5rem;max-width:70rem;margin:0 auto;padding:0 16px}
+nav.side{flex:0 0 15rem;padding:2rem 0;position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow:auto}
+details.menu{display:none}
+nav ul{list-style:none;margin:0;padding:0}
+nav ul ul{padding-left:.9rem;border-left:1px solid var(--rule);margin-left:.6rem}
+nav a{display:block;padding:.2rem .6rem;border-radius:6px;text-decoration:none;color:var(--fg)}
+nav a:hover{background:var(--accent-soft)}
+nav a[aria-current=page]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+main{flex:1;min-width:0;max-width:48rem;padding:2rem 0 4rem}
+.crumbs{font-size:.88rem;color:var(--muted);margin-bottom:.6rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.35rem;line-height:1.3;margin:2rem 0 .7rem;scroll-margin-top:1rem}
+h3{font-size:1.05rem;margin:1.6rem 0 .5rem}
+.lead{font-size:1.1rem;margin:.3rem 0 0}
+.technical{color:var(--built);border-left:4px solid var(--built);background:var(--built-soft);padding:.5rem .8rem;margin:.8rem 0}
+.part{margin-top:2.6rem;border-top:3px solid var(--accent);padding-top:.7rem}
+.part.built{border-color:var(--built)}
+.label{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:5px;padding:.15rem .6rem;background:var(--accent-soft);color:var(--accent)}
+.built .label{background:var(--built-soft);color:var(--built)}
+.part>h2:first-of-type{margin-top:.7rem}
+.scroll{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;vertical-align:top;padding:.45rem .7rem;border-bottom:1px solid var(--rule)}
+th{color:var(--muted);font-weight:600}
+table.wide{min-width:34rem}
+td code{white-space:nowrap}
+.note{border-radius:8px;padding:.6rem .9rem;margin:.8rem 0;border:1px solid var(--rule);background:var(--card)}
+.note b.tag{display:inline-block;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;margin-right:.5rem;color:var(--accent)}
+.note.fact b.tag{color:var(--built)}
+.note.question{border-color:var(--warn);background:var(--warn-soft)}
+.note.question b.tag{color:var(--warn)}
+.never{border-left:4px solid var(--warn);background:var(--warn-soft);padding:.5rem 1rem;margin:1rem 0;border-radius:0 8px 8px 0}
+.never p{margin:.2rem 0;font-weight:600}
+.never ul{margin:.3rem 0}
+figure{margin:1.2rem 0}
+.diagram{overflow-x:auto;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:8px}
+.diagram svg{display:block;margin:0 auto;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+figcaption{font-size:.93rem;margin-top:.5rem}
+figcaption .title{color:var(--muted);margin:0 0 .3rem}
+ol.legend{list-style:none;counter-reset:n;padding:0;margin:.3rem 0}
+ol.legend li{counter-increment:n;position:relative;padding-left:2rem;margin:.3rem 0}
+ol.legend li::before{content:counter(n);position:absolute;left:0;top:.1rem;width:1.35rem;height:1.35rem;border-radius:50%;background:var(--accent);color:var(--mark-fg);font-size:.78rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+svg text{fill:var(--fg);font-size:13px}
+svg text.b{font-weight:700}
+svg text.m{fill:var(--muted);font-size:12px}
+svg .box{fill:var(--bg);stroke:var(--muted);stroke-width:1.3}
+svg .g{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+svg .t{fill:var(--built-soft);stroke:var(--built);stroke-width:1.5}
+svg .w{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .line{fill:none;stroke:var(--fg);stroke-width:1.5}
+svg .dash{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 4}
+svg .lane{stroke:var(--rule);stroke-width:1.5}
+svg .head{fill:var(--fg)}
+svg .dot{fill:var(--fg)}
+svg circle.mk{fill:var(--accent);stroke:none}
+svg text.mk{fill:var(--mark-fg);font-size:11.5px;font-weight:700}
+@media (max-width:860px){
+.layout{display:block}
+nav.side{display:none}
+details.menu{display:block;margin-top:12px;border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:.5rem .7rem}
+details.menu summary{cursor:pointer;font-weight:600}
+main{padding-top:1.2rem}
+h1{font-size:1.65rem}
+}
 </style>
 </head>
 <body>
+<div class="layout">
+<nav class="side" aria-label="Wiki"><ul><li><a href="index.html" aria-current="page">Home</a></li><li><a href="passing-through/index.html">Passing through foliage</a></li><li><a href="moving-foliage/index.html">Moving foliage</a><ul><li><a href="moving-foliage/01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="moving-foliage/02-springs.html">Springs</a></li><li><a href="moving-foliage/03-drawing.html">Drawing</a></li></ul></li><li><a href="inside-foliage/index.html">From inside</a><ul><li><a href="inside-foliage/01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="inside-foliage/02-leaves-on-the-screen.html">Leaves on the screen</a></li></ul></li></ul></nav>
+<details class="menu"><summary>All pages</summary><nav aria-label="Wiki"><ul><li><a href="index.html" aria-current="page">Home</a></li><li><a href="passing-through/index.html">Passing through foliage</a></li><li><a href="moving-foliage/index.html">Moving foliage</a><ul><li><a href="moving-foliage/01-out-of-the-mesh.html">Out of the mesh</a></li><li><a href="moving-foliage/02-springs.html">Springs</a></li><li><a href="moving-foliage/03-drawing.html">Drawing</a></li></ul></li><li><a href="inside-foliage/index.html">From inside</a><ul><li><a href="inside-foliage/01-leaves-that-vanish.html">Leaves that vanish</a></li><li><a href="inside-foliage/02-leaves-on-the-screen.html">Leaves on the screen</a></li></ul></li></ul></nav></details>
 <main>
-  <h1>Soft Leaves</h1>
-  <div class="id">soft_leaves</div>
-  <p class="empty">
-    The design of this mod is not written yet. It lives in
-    <code>docs/design/</code> on the <code>design</code> branch, and this page
-    is built from it.
-  </p>
+
+<h1>Soft Leaves</h1>
+<p class="lead"><code>soft_leaves</code>: leaves stop nothing any more.</p><p>What the mod does and why, decided before the code. The code follows this design; the design does not follow the code.</p><section class="part game"><span class="label">In game</span><h2>What the mod adds</h2><p>Leaves no longer stop you. You go through a bush, which slows you down, parts around you and closes behind; you see its heart with your head in it; and you tear leaves off as you come out.</p><figure><div class="diagram"><svg width="660" height="392" viewBox="0 0 660 392" role="img" aria-label="The whole mod: foliage and its three features"><defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"/></marker></defs><rect x="40" y="14" width="260" height="52" rx="8" class="box"/><text x="170.0" y="36.0" text-anchor="middle" class="b">Bodies and projectiles</text><text x="170.0" y="53.0" text-anchor="middle" class="m">players, mobs, items, arrows</text><rect x="400" y="14" width="220" height="52" rx="8" class="box"/><text x="510.0" y="36.0" text-anchor="middle" class="b">Eyes and camera</text><text x="510.0" y="53.0" text-anchor="middle" class="m">of the player</text><rect x="195" y="130" width="270" height="52" rx="8" class="g"/><text x="330.0" y="152.0" text-anchor="middle" class="b">Foliage</text><text x="330.0" y="169.0" text-anchor="middle" class="m">leaves blocks that touch</text><path d="M170 66 L260 128" class="line" marker-end="url(#a1)"/><circle cx="215" cy="97" r="10" class="mk"/><text x="215" y="101" text-anchor="middle" class="mk">1</text><rect x="10" y="260" width="200" height="86" rx="8" class="t"/><text x="110.0" y="283.0" text-anchor="middle" class="b">Passing through</text><text x="110.0" y="300.0" text-anchor="middle" class="m">slowed, heard,</text><text x="110.0" y="316.0" text-anchor="middle" class="m">leaves come off</text><text x="110.0" y="332.0" text-anchor="middle" class="m">server and client</text><rect x="230" y="260" width="200" height="86" rx="8" class="t"/><text x="330.0" y="283.0" text-anchor="middle" class="b">Moving foliage</text><text x="330.0" y="300.0" text-anchor="middle" class="m">opens, leans,</text><text x="330.0" y="316.0" text-anchor="middle" class="m">swings back</text><text x="330.0" y="332.0" text-anchor="middle" class="m">client</text><rect x="450" y="260" width="200" height="86" rx="8" class="t"/><text x="550.0" y="283.0" text-anchor="middle" class="b">From inside</text><text x="550.0" y="300.0" text-anchor="middle" class="m">heap, screen leaves,</text><text x="550.0" y="316.0" text-anchor="middle" class="m">opening, shade</text><text x="550.0" y="332.0" text-anchor="middle" class="m">client</text><path d="M240 182 L120 258" class="line" marker-end="url(#a1)"/><circle cx="180" cy="220" r="10" class="mk"/><text x="180" y="224" text-anchor="middle" class="mk">2</text><path d="M330 182 L330 258" class="line" marker-end="url(#a1)"/><circle cx="330" cy="220" r="10" class="mk"/><text x="330" y="224" text-anchor="middle" class="mk">3</text><path d="M560 66 L560 258" class="line" marker-end="url(#a1)"/><circle cx="560" cy="150" r="10" class="mk"/><text x="560" y="154" text-anchor="middle" class="mk">4</text><path d="M430 182 L500 258" class="line" marker-end="url(#a1)"/><circle cx="465" cy="220" r="10" class="mk"/><text x="465" y="224" text-anchor="middle" class="mk">5</text><path d="M330 346 L330 370 L550 370 L550 346" class="dash"/><circle cx="440" cy="370" r="10" class="mk"/><text x="440" y="374" text-anchor="middle" class="mk">6</text></svg></div><figcaption><p class="title">The mod at a glance.</p><ol class="legend"><li>Everything goes through foliage: leaves blocks have no collision any more.</li><li><a href="passing-through/index.html">Passing through</a>: foliage brakes what crosses it, rustles, and leaves come off.</li><li><a href="moving-foliage/index.html">Moving foliage</a>: it opens around bodies and projectiles, then swings back.</li><li>Where the eyes and the third-person camera are decides what is seen <a href="inside-foliage/index.html">from inside</a>.</li><li>What foliage shows then: a heap around the eyes, leaves on the screen, an opening before the camera, shade on what stands in it.</li><li>Moving foliage and the view from inside share one technique: blocks left out of the chunk mesh, drawn by one shader.</li></ol></figcaption></figure><h2>Features</h2><div class="scroll"><table><thead><tr><th>Feature</th><th>In game</th><th>Runs on</th></tr></thead><tbody><tr><td><a href="passing-through/index.html">Passing through foliage</a></td><td>Leaves stop nothing: they slow down, are heard, and come off</td><td>Both sides</td></tr><tr><td><a href="moving-foliage/index.html">Moving foliage</a></td><td>Foliage opens around bodies and projectiles, and swings back</td><td>Client</td></tr><tr><td><a href="inside-foliage/index.html">From inside</a></td><td>A heap of leaves around the eyes, leaves on the screen, foliage that opens before the camera</td><td>Client</td></tr></tbody></table></div><h2>Config</h2><div class="scroll"><table class="wide"><thead><tr><th>Key</th><th>Default</th><th>Range</th><th>Side</th><th>Effect</th></tr></thead><tbody><tr><td><code>resistance</code></td><td>1.0</td><td>0 to 3</td><td>server</td><td>How hard foliage brakes</td></tr><tr><td><code>moving_foliage</code></td><td>on</td><td></td><td>client</td><td>Whether foliage moves around bodies. The view from inside does not depend on it</td></tr><tr><td><code>leaves_on_screen</code></td><td>on</td><td></td><td>client</td><td>Whether leaves are drawn over the view from inside</td></tr></tbody></table></div><div class="note"><b class="tag">Decision</b>No setting for the strength, nor for the look from inside: they were there to choose between proposals, and the choice is made.</div></section><section class="part built"><span class="label">How it is built</span><h2>Sides</h2><p><code>mod.toml</code> sets the side to <code>both-required</code>: a client that would still collide with leaves would be pulled back by the server at each step. Everything about moving foliage and the view from inside is the client's alone.</p><figure><div class="diagram"><svg width="660" height="236" viewBox="0 0 660 236" role="img" aria-label="What runs on each side and what crosses"><defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="head"/></marker></defs><rect x="10" y="10" width="230" height="216" rx="8" class="box"/><text x="125" y="32" text-anchor="middle" class="b">Server</text><rect x="420" y="10" width="230" height="216" rx="8" class="box"/><text x="535" y="32" text-anchor="middle" class="b">Client</text><rect x="24" y="48" width="202" height="62" rx="8" class="t"/><text x="125.0" y="67.0" text-anchor="middle" class="b">Passage</text><text x="125.0" y="84.0" text-anchor="middle" class="m">of everything but the</text><text x="125.0" y="100.0" text-anchor="middle" class="m">client's own player</text><rect x="24" y="122" width="202" height="46" rx="8" class="t"/><text x="125.0" y="149.0" text-anchor="middle" class="b">Sounds and shedding</text><rect x="434" y="48" width="202" height="46" rx="8" class="t"/><text x="535.0" y="75.0" text-anchor="middle" class="b">Passage of its own player</text><rect x="434" y="106" width="202" height="46" rx="8" class="t"/><text x="535.0" y="133.0" text-anchor="middle" class="b">Moving foliage</text><rect x="434" y="164" width="202" height="46" rx="8" class="t"/><text x="535.0" y="191.0" text-anchor="middle" class="b">From inside</text><path d="M240 70 L418 70" class="line" marker-end="url(#a2)"/><text x="330" y="62" text-anchor="middle" class="m">resistance</text><circle cx="330" cy="86" r="10" class="mk"/><text x="330" y="90" text-anchor="middle" class="mk">1</text><path d="M226 145 L420 145" class="line" marker-end="url(#a2)"/><text x="322" y="137" text-anchor="middle" class="m">leaf particles, sounds</text><circle cx="322" cy="161" r="10" class="mk"/><text x="322" y="165" text-anchor="middle" class="mk">2</text></svg></div><figcaption><p class="title">What crosses between the sides.</p><ol class="legend"><li>The server tells the clients its <code>resistance</code>: both sides must brake alike.</li><li>The server decides which leaves come off and sends them as particles, so everyone around sees the same ones.</li></ol></figcaption></figure><h2>Principles</h2><ul><li><b>The event of a loader before a mixin.</b> A mixin stays only when at least one of the two loaders has no event for the same thing, and vanilla no way: one mixin in <code>common</code> then serves both. Each one is listed in the page of its feature, with its reason.</li><li><b>Common before the loaders.</b> An entrypoint registers events and calls <code>common</code>.</li><li><b>Nothing invented for one tree.</b> What a leaves block looks like is read from its texture and its colour: the leaves of other mods work.</li></ul><h2>Mods to keep working</h2><div class="scroll"><table><thead><tr><th>Mod</th><th>What it does to the mod</th></tr></thead><tbody><tr><td>Sodium</td><td>Builds and draws the chunks its own way. It asks the same models and gives the same signals: no code for it</td></tr><tr><td>Iris</td><td>With a shader pack, replaces the shaders of the game, and draws no pipeline it does not know: brick 4 (<a href="moving-foliage/03-drawing.html#with-a-shader-pack">with a shader pack</a>)</td></tr><tr><td>Lithium</td><td>Replaces vanilla's collision loop: leaves are passable on the block, which it still asks</td></tr></tbody></table></div><h2>The bricks</h2><p>Each one is an issue and a pull request, and can be released alone. The behaviour is that of the prototype judged in game (<code>spike/moving-foliage</code>), which is thrown away once the last one is done.</p><div class="scroll"><table><thead><tr><th>#</th><th>Brick</th><th>What it brings</th></tr></thead><tbody><tr><td>1</td><td><b>What passes tears leaves off</b></td><td>Arrows go through, drag equal at every speed, leaves by size and speed, in the colour of their block</td></tr><tr><td>2</td><td><b>Foliage moves</b></td><td>Out of the mesh, springs, shader, on both loaders</td></tr><tr><td>3</td><td><b>From inside</b></td><td>The heap, the opening in third person, the leaves on the screen, the shade</td></tr><tr><td>4</td><td><b>Shader packs</b></td><td>The same with Iris</td></tr></tbody></table></div></section><h2>Glossary</h2><div class="scroll"><table><thead><tr><th>Word</th><th>Means</th></tr></thead><tbody><tr><td>Foliage</td><td>Leaves blocks that touch</td></tr><tr><td>Mesh</td><td>The geometry of a chunk section, built once and drawn until it changes</td></tr><tr><td>Out</td><td>Of a leaves block: left out of the mesh, drawn by the mod each frame</td></tr><tr><td>Spring</td><td>What holds how far foliage is pushed at a place</td></tr><tr><td>Heap</td><td>The leaf planes that replace the faces around the eyes</td></tr></tbody></table></div><h2>Open questions</h2><div class="note question"><b class="tag">Open question</b>What opens the foliage pixel by pixel with a shader pack? See <a href="moving-foliage/03-drawing.html#with-a-shader-pack">Drawing, with a shader pack</a>.</div>
 </main>
+</div>
 </body>
 </html>

@@ -36,7 +36,7 @@ What must never happen:
 | Example | What is seen |
 |---|---|
 | A player walks into a bush | One or two leaves, a rustle, a walk a third slower |
-| A player falls into a canopy from 20 blocks | A burst of up to 84 leaves, a crash, a soft landing |
+| A player falls into a canopy from 20 blocks | A burst of dozens of leaves, a crash, a soft landing |
 | An arrow goes through a bush | About 9 leaves, and the arrow comes out on the other side |
 
 ## How it is built
@@ -102,10 +102,11 @@ first 12 ticks. It is not drawn within 0.6 block of the eyes.
 | `AbstractArrowMixin` | The arrow asks for the shape with no mover, and gets the full cube |
 | `WalkNodeEvaluatorMixin` | Vanilla tests the class of leaves before asking the block |
 | `EntityMixin` | The state of a passage lives and dies with its entity; nothing is saved |
-| Two accessors, for the falling leaf of a block and the sprites of a particle | Read only; both fields are private |
+| Three accessors, from a block to its falling leaf, and from the particle engine to its sprites | Read only; the three fields are private |
 
 ### Tests
 
-Server gametests, on both loaders: a jump in foliage, leaves that come off the
+Server gametests, on Fabric: a jump in foliage, leaves that come off the
 faces, never inside, by size and by speed, arrows that go through, distances
-crossed at several speeds. Client gametest, on Fabric: the colour of the leaves.
+crossed at several speeds. On NeoForge: a fall, a jump and an arrow, for what depends
+on the loader. Client gametest, on Fabric: the colour of the leaves.
