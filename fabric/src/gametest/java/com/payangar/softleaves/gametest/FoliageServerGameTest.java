@@ -1,11 +1,13 @@
 package com.payangar.softleaves.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.payangar.softleaves.foliage.FoliageShedding;
 import com.payangar.softleaves.foliage.FoliageShedding.Leaf;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -15,7 +17,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -117,6 +121,40 @@ public class FoliageServerGameTest {
                 }
             }
         }
+        helper.succeed();
+    }
+
+    /** The server moves a player ahead of what their client told: leaves come off where the client went. */
+    @GameTest
+    public void aPlayerShedsLeavesWhereTheirMovementEnds(GameTestHelper helper) {
+        BlockPos bush = new BlockPos(3, 3, 3);
+        // Only its top is open where the player falls.
+        for (BlockPos pos : BlockPos.betweenClosed(2, 2, 2, 4, 3, 4)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        Vec3 top = Vec3.atBottomCenterOf(helper.absolutePos(bush.above()));
+        // The mock player of the game does not follow a client.
+        Player player = new Player(helper.getLevel(), new GameProfile(UUID.randomUUID(), "player")) {
+            @Override
+            public GameType gameMode() {
+                return GameType.SURVIVAL;
+            }
+        };
+        Vec3 fall = new Vec3(0.0, -0.3, 0.0);
+        // They told they went through the top of the leaves, and the server has them deeper already.
+        player.setPos(top.add(0.0, -0.1, 0.0));
+        player.setOldPosAndRot();
+        player.setPos(top.add(0.0, -0.5, 0.0));
+        helper.assertFalse(
+                shedOften(helper, FoliageShedding.tearingBodyOf(player), fall).isEmpty(),
+                "no leaf came off as the player went in");
+        // They told they are still above.
+        player.setPos(top.add(0.0, 0.1, 0.0));
+        player.setOldPosAndRot();
+        player.setPos(top.add(0.0, -0.2, 0.0));
+        helper.assertTrue(
+                shedOften(helper, FoliageShedding.tearingBodyOf(player), fall).isEmpty(),
+                "leaves came off before the player went in");
         helper.succeed();
     }
 
