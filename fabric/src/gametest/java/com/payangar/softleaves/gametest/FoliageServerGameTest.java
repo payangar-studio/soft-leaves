@@ -158,7 +158,7 @@ public class FoliageServerGameTest {
 
     /** What enters tears leaves off by its size, however fast: an arrow far fewer than a player. */
     @GameTest
-    public void anArrowShedsFewLeavesAlongItsWay(GameTestHelper helper) {
+    public void anArrowShedsFewLeavesWhereItEnters(GameTestHelper helper) {
         for (BlockPos pos : BlockPos.betweenClosed(3, 1, 3, 6, 4, 6)) {
             helper.setBlock(pos, LEAVES);
         }
@@ -171,7 +171,7 @@ public class FoliageServerGameTest {
         helper.assertTrue(shot >= 5.0 && shot <= 12.0, "an arrow sheds " + shot + " leaves");
         for (Leaf leaf : leaves) {
             helper.assertTrue(
-                    leaf.velocity().dot(movement) > 0.0, "a leaf flew against the arrow: " + leaf.velocity());
+                    leaf.velocity().dot(movement) < 0.0, "a leaf did not burst back along the way: " + leaf.velocity());
         }
         helper.succeed();
     }
@@ -217,6 +217,70 @@ public class FoliageServerGameTest {
                     left.normalize().dot(shot.normalize()) > 0.999, "the leaves turned the arrow from " + shot + " to " + left);
             helper.succeed();
         });
+    }
+
+    /** Where a body enters, leaves burst back along its way, however slanted; where it comes out, they follow it. */
+    @GameTest
+    public void leavesKeepToTheWayOfTheBody(GameTestHelper helper) {
+        // A hedge one block thick, wide enough for the body to meet nothing but its two sides.
+        for (BlockPos pos : BlockPos.betweenClosed(0, 1, 3, 7, 5, 3)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        for (double speed : new double[] {0.2, 1.0, 2.5}) {
+            for (double degrees : new double[] {30.0, 45.0, 60.0}) {
+                double angle = Math.toRadians(degrees);
+                Vec3 movement = new Vec3(Math.sin(angle), 0.0, Math.cos(angle)).scale(speed);
+                for (boolean entering : new boolean[] {true, false}) {
+                    // The front of the body is just past the side.
+                    AABB body = AABB.ofSize(
+                            helper.absoluteVec(new Vec3(4.0, 3.5, entering ? 2.75 : 3.75)), 0.6, 0.6, 0.6);
+                    int side = helper.absolutePos(new BlockPos(0, 0, 3)).getZ() + (entering ? 0 : 1);
+                    Vec3 mean = shedOften(helper, body, movement).stream()
+                            .filter(leaf -> Math.abs(leaf.position().z - side) < 0.2)
+                            .map(leaf -> leaf.velocity().multiply(1.0, 0.0, 1.0))
+                            .reduce(Vec3.ZERO, Vec3::add)
+                            .normalize();
+                    Vec3 expected = movement.normalize().scale(entering ? -1.0 : 1.0);
+                    helper.assertTrue(
+                            mean.dot(expected) > 0.95,
+                            (entering ? "entering" : "leaving") + " at " + degrees + " degrees and " + speed
+                                    + ", leaves fly to " + mean + " instead of " + expected);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Foliage has slowed a body down by the time it comes out from below: leaves fall with it all the same. */
+    @GameTest
+    public void leavesFallFromUnderneath(GameTestHelper helper) {
+        BlockPos bush = new BlockPos(3, 4, 3);
+        helper.setBlock(bush, LEAVES);
+        Vec3 slow = new Vec3(0.0, -0.06, 0.0);
+        // The feet are just past the lower side.
+        AABB body = AABB.ofSize(helper.absoluteVec(new Vec3(3.5, 4.87, 3.5)), 0.6, 1.8, 0.6);
+        List<Leaf> leaves = shedOften(helper, body, slow);
+        double bottom = helper.absolutePos(bush).getY();
+        double fallen = leaves.stream().filter(leaf -> leaf.position().y < bottom).count() / 200.0;
+        helper.assertTrue(fallen >= 3.0 && fallen <= 8.0, fallen + " leaves fall from underneath");
+        helper.succeed();
+    }
+
+    /** A body that sneaks slips between the leaves. */
+    @GameTest
+    public void sneakingTearsFewerLeavesOff(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(2, 2, 2, 5, 2, 5)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(4.0, 2.9, 4.0));
+        Vec3 fall = new Vec3(0.0, -0.6, 0.0);
+        int upright = shedOften(helper, FoliageShedding.tearingBodyOf(pig), fall).size();
+        pig.setShiftKeyDown(true);
+        int sneaking = shedOften(helper, FoliageShedding.tearingBodyOf(pig), fall).size();
+        pig.discard();
+        helper.assertTrue(
+                sneaking > 0 && sneaking < upright / 2, sneaking + " leaves sneaking, against " + upright);
+        helper.succeed();
     }
 
     /** However many leaves a crash calls for, they come from everywhere the body goes through. */
