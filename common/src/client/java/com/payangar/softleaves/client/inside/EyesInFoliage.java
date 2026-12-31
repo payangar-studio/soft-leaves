@@ -93,9 +93,10 @@ public final class EyesInFoliage {
         return parting;
     }
 
-    /** How much brighter the leaves around the eyes are: vanilla never shows the heart of foliage, almost black. */
+    /** From 0 to 1, how much the leaves around the eyes light up: vanilla never shows the heart, almost black. */
     public float glow() {
-        return lit * Mth.lerp(deep, 2.6F, 1.2F);
+        // Before the faces that hide it vanish: the view would darken, then light up again.
+        return Math.min(1.0F, 2.0F * lit);
     }
 
     /** From 0 to 1, how much of the heap shows, which replaces the faces around the eyes. */

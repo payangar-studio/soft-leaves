@@ -47,6 +47,8 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
             int pink = pink(cherry);
             check(pink > 10 * (1 + pink(oak)), pink + " pink pixels in a cherry tree, " + pink(oak) + " in an oak");
 
+            theWayInOnlyGoesDarker("oak");
+            theWayInOnlyGoesDarker("cherry");
             theBodyIsSeenThroughFoliage();
         }
     }
@@ -80,6 +82,34 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
         int middle = Shots.differences(SHADE, Shots.middle(with, CLEAR), Shots.middle(without, CLEAR));
         check(middle == 0, tree + ": leaves cover " + middle + " pixels of the middle");
         return with;
+    }
+
+    /** The heart of foliage lights up around the eyes, but the way in only goes darker. */
+    private void theWayInOnlyGoesDarker(String tree) {
+        fill(tree + "_leaves");
+        run("fill -1 99 -8 1 99 -5 stone");
+        setting(false);
+        double last = Double.MAX_VALUE;
+        // From two blocks before the tree, whose side is at -4.
+        for (double z : new double[] {-6.0, -4.3, -4.05, -3.7, -2.0}) {
+            run("tp @p 0.5 100 " + z + " 0 0");
+            settle();
+            double brightness = brightness(Shots.middle(Shots.take(context, "entering_" + tree + "_" + z), 0.5));
+            check(brightness < 1.1 * last, tree + ": brighter at " + z + ", from " + last + " to " + brightness);
+            last = brightness;
+        }
+        setting(true);
+    }
+
+    private static double brightness(BufferedImage image) {
+        double sum = 0.0;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int color = image.getRGB(x, y);
+                sum += (color >> 16 & 0xFF) + (color >> 8 & 0xFF) + (color & 0xFF);
+            }
+        }
+        return sum / 3.0 / area(image);
     }
 
     private void theBodyIsSeenThroughFoliage() {
