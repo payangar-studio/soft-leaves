@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.function.BiFunction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 
@@ -54,6 +56,7 @@ public final class FoliagePipeline {
     private RenderType packCutout;
     private RenderType packSolid;
     private SpringsTexture texture;
+    private Vector3f packOrigin = new Vector3f();
     private GpuSampler copiedSampler;
     /** Read by the client gametests too. */
     GpuSampler blockSampler;
@@ -84,6 +87,26 @@ public final class FoliagePipeline {
     /** Those a shader pack draws with its program of the terrain. */
     RenderType packRenderType(boolean opaque) {
         return opaque ? packSolid : packCutout;
+    }
+
+    /**
+     * Places what a shader pack draws. Its vertices start from the corner of the block of the camera, not
+     * from the camera: a pack is told the middle of each block from there, in whole blocks.
+     */
+    void placePack(Vec3 camera) {
+        packOrigin = withinBlock(camera);
+    }
+
+    /** Where a point is in its block. */
+    static Vector3f withinBlock(Vec3 at) {
+        return new Vector3f((float) Mth.frac(at.x), (float) Mth.frac(at.y), (float) Mth.frac(at.z));
+    }
+
+    private RenderSetup packSetup(RenderPipeline pipeline) {
+        return setup(pipeline)
+                .setLayeringTransform(new LayeringTransform(
+                        "soft_leaves_pack", view -> view.translate(-packOrigin.x, -packOrigin.y, -packOrigin.z)))
+                .createRenderSetup();
     }
 
     private static RenderPipeline.Builder pipeline(RenderPipeline.Snippet block, String name) {
@@ -136,9 +159,9 @@ public final class FoliagePipeline {
         cutout = renderTypes.apply("moving_foliage_cutout", springsSetup(cutoutPipeline));
         solid = renderTypes.apply("moving_foliage_solid", springsSetup(solidPipeline));
         packCutout = renderTypes.apply(
-                "moving_foliage_pack_cutout", setup(RenderPipelines.CUTOUT_BLOCK).createRenderSetup());
+                "moving_foliage_pack_cutout", packSetup(RenderPipelines.CUTOUT_BLOCK));
         packSolid = renderTypes.apply(
-                "moving_foliage_pack_solid", setup(RenderPipelines.SOLID_BLOCK).createRenderSetup());
+                "moving_foliage_pack_solid", packSetup(RenderPipelines.SOLID_BLOCK));
     }
 
     private static Identifier id(String path) {

@@ -9,6 +9,7 @@ in vec4 color;
 in vec3 normal;
 in vec3 inShadow;
 flat in float named;
+flat in float astray;
 
 const int shadowMapResolution = 2048;
 const float shadowDistance = 32.0;
@@ -23,6 +24,6 @@ void main() {
     }
     float lit = texture(shadowtex0, inShadow.xy).r < inShadow.z - 0.002 ? 0.35 : 1.0;
     vec3 shaded = texel.rgb * color.rgb * color.a * lit * light.y * (0.7 + 0.3 * dot(normal, normalize(vec3(0.3, 0.9, 0.2))));
-    // The block the pack has a name for turns redder.
-    outColor = vec4(shaded + vec3(0.15 * named, 0.0, 0.0), 1.0);
+    // The block the pack has a name for turns redder, one whose middle is not where it says turns bluer.
+    outColor = vec4(shaded + vec3(0.15 * named, 0.0, astray > 0.1 ? 0.3 : 0.0), 1.0);
 }

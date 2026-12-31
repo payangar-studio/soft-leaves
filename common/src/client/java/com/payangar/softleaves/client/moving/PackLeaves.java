@@ -36,6 +36,7 @@ final class PackLeaves {
     private final boolean thinned;
 
     private final Vector3f offset = new Vector3f();
+    private final Vector3f origin;
     private final Vector3f at = new Vector3f();
     private final float[][] corners = new float[4][SIZE];
     private final float[] blended = new float[SIZE];
@@ -46,6 +47,7 @@ final class PackLeaves {
         this.view = view;
         this.whole = whole;
         this.thinned = thinned;
+        origin = FoliagePipeline.withinBlock(view.camera());
     }
 
     void drawStill(LeavesQuads quads, BlockPos pos) {
@@ -182,7 +184,8 @@ final class PackLeaves {
 
     private void emitCorner(ThinnedLeaves.@Nullable Copies copies, int step, float across, float along) {
         blend(across, along);
-        builder.addVertex(blended[X], blended[X + 1], blended[X + 2])
+        // From the corner of the block of the camera: see FoliagePipeline.placePack.
+        builder.addVertex(blended[X] + origin.x, blended[X + 1] + origin.y, blended[X + 2] + origin.z)
                 .setColor(ARGB.color(
                         Math.round(blended[COLOR + 3]),
                         Math.round(blended[COLOR]),

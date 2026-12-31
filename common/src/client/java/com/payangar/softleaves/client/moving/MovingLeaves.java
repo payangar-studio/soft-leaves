@@ -265,6 +265,7 @@ public final class MovingLeaves {
         }
         if (shaderPacks.inUse()) {
             pipeline.followTerrainSampler();
+            pipeline.placePack(camera);
             FoliageView view = view(camera, body);
             submitToPack(collector, pose, view, false);
             submitToPack(collector, pose, view, true);
@@ -315,6 +316,7 @@ public final class MovingLeaves {
             return;
         }
         pipeline.followTerrainSampler();
+        pipeline.placePack(camera);
         if (shadowBuffer == null) {
             shadowBuffer = new StagedVertexBuffer(() -> "Soft Leaves shadows", SHADOW_BYTES);
         }
@@ -356,16 +358,13 @@ public final class MovingLeaves {
 
     /** For a shader pack: each block to draw, named to it. */
     private void forEachDrawn(VertexConsumer builder, Vec3 camera, Drawing drawing) {
+        BlockPos origin = BlockPos.containing(camera);
         for (long packed : leaves.blocks().keySet().toLongArray()) {
             LeavesOutOfMesh.Block block = leaves.blocks().get(packed);
             LeavesQuads leavesQuads = block.isDrawn() ? quadsOf(packed) : null;
             if (leavesQuads != null) {
                 BlockPos pos = BlockPos.of(packed);
-                BlockPos relative = BlockPos.containing(
-                        Math.rint(pos.getX() - camera.x),
-                        Math.rint(pos.getY() - camera.y),
-                        Math.rint(pos.getZ() - camera.z));
-                shaderPacks.beginBlock(builder, level.getBlockState(pos), relative);
+                shaderPacks.beginBlock(builder, level.getBlockState(pos), pos.subtract(origin));
                 drawing.draw(leavesQuads, pos, block.isOut());
             }
         }

@@ -20,8 +20,8 @@ import net.irisshaders.iris.api.v0.IrisApi;
 import net.minecraft.client.CameraType;
 
 /**
- * Foliage drawn by a small shader pack, which shows whatever its leaves would lose: the name of their block,
- * their normal, their occlusion and their shadow. Runs with the {@code iris} test profile only.
+ * Foliage drawn by a small shader pack, which shows whatever its leaves would lose: the name of their block
+ * and its middle, their normal, their occlusion and their shadow. Runs with the {@code iris} test profile only.
  */
 public class ShaderPackClientGameTest implements FabricClientGameTest {
     private static final String PACK = "soft_leaves_test";
