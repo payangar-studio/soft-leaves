@@ -69,21 +69,29 @@ are integers, kept apart from the floats.
 
 - **Fact.** Iris does not draw a pipeline it does not know, and replaces both
   shaders of one that is given a program of the pack.
-- **Decision.** Until the last brick, foliage stays still, in the mesh, while a
-  pack is in use: never a hole.
-- **Decision.** Then the vertices are displaced on the CPU, and given to vanilla's
-  render types for moving blocks, which Iris draws with the program of the
-  terrain. The block's id is given too, or the leaves would lose the material
-  and the wind of the pack; and the blocks out are drawn in the shadow pass, or
-  they would lose their shadow.
+- **Decision.** With a pack, the vertices are displaced on the CPU, and given to
+  vanilla's render types for moving blocks, which Iris draws with the program of the
+  terrain. The block's id is given too, or the leaves would lose the material and the
+  wind of the pack.
+- **Decision.** The blocks out are drawn in the shadow pass too, through the callback
+  of the API of Iris, or they would lose their shadow.
+- **Decision.** Leaves vanish through copies of their textures with fewer and fewer
+  pixels, in the block atlas. A pixel has the same place in the order as without a
+  pack. While a face opens, it is cut in sixteen, and each part takes the copy
+  closest to what is left there, of 16 steps.
+- **Decision.** The copies are made only when Iris is installed. A source of sprites
+  adds them, which both loaders let a mod register: other leaves than vanilla's have
+  theirs too.
+- **Fact.** Giving the id of the block is the one call outside the API of Iris. No
+  mixin goes into Iris.
 
-**Question**, for that last brick: what opens the foliage pixel by pixel with a
-pack, as [From inside](../inside-foliage/00-overview.md) needs?
+A leaf that is opening loses the relief that some resource packs give to its texture:
+Iris looks for it under the name of the sprite, and a copy has another name.
 
-| Answer | What it changes |
+| Ruled out | Why |
 |---|---|
-| Copies of the leaves textures with fewer and fewer pixels, in the block atlas | Uses little of Iris. The opening goes by steps, a quarter of a face at a time |
-| The mod's code added to the program of the pack | The same look as without a pack. Four mixins into the insides of Iris, which any of its versions can break |
+| The mod's code added to the program of the pack | Four mixins into the insides of Iris, which any of its versions can break, for a difference of less than 1 % of the pixels in a simulation |
+| The same copies, a quarter of a face at a time | The opening shows square corners |
 
 ## Tests
 

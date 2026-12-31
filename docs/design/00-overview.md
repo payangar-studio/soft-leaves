@@ -41,7 +41,7 @@ away once the last one is done.
 | Mod | What it does to the mod |
 |---|---|
 | Sodium | Builds and draws the chunks its own way. It asks the same models and gives the same signals: no code for it |
-| Iris | With a shader pack, replaces the shaders of the game, and draws no pipeline it does not know: brick 4 |
+| Iris | With a shader pack, replaces the shaders of the game, and draws no pipeline it does not know: brick 4, through its API, and one call outside it for the id of a block |
 | Lithium | Replaces vanilla's collision loop: leaves are passable on the block, which it still asks |
 
 ## Principles
@@ -81,8 +81,3 @@ Everything about moving foliage and the view from inside is the client's alone.
 | Out | Of a leaves block: left out of the mesh, drawn by the mod each frame |
 | Spring | What holds how far foliage is pushed at a place |
 | Heap | The leaf planes that replace the faces around the eyes |
-
-## Open questions
-
-- What opens the foliage pixel by pixel with a shader pack? See
-  [Drawing](moving-foliage/03-drawing.md#with-a-shader-pack).
