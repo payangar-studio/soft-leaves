@@ -25,7 +25,8 @@ down, is heard, and tears leaves off.
 - **Leaves come off** where the body crosses or brushes a face open to the
   air, as many as its size and its speed call for. They keep to the way of
   the body, however slanted: back along it where it enters, on with it where it comes
-  out. They
+  out, the faster the farther. A body that comes out from below lets some fall, even
+  slowed down, and one that sneaks tears off far fewer. They
   have the colour of their block, are stopped by the air within a second, then
   swing down.
 
@@ -75,8 +76,14 @@ of a leaves block that is open to the air and within 0.25 block of the body
 expects a number of leaves: the area in contact, times
 `impact × (28 + 70 × impact)` when the body crosses the face, plus 3.5 per
 block travelled along it. The impact is the speed across the face, 1.2 at most.
-At most 84 leaves a tick: past that, every contact gives fewer, in the same proportion.
+The wider the body, the fewer leaves per block of surface: times the square root of
+`0.25 / width`, 1 for an arrow. A body that sneaks counts as half as wide. Coming out
+from below counts as an impact of 0.4 at least. At most 84 leaves a tick: past that, every contact gives fewer, in the same proportion.
 
+A leaf leaves at `0.03 + 0.4 × speed^1.5` blocks per tick, 0.45 at most, give or take
+40 %.
+
+- **Decision.** These values were judged in game: a change to them is judged there too.
 - **Decision.** Only the server decides: everyone around sees the same leaves.
 - **Decision.** The leaves are a particle type of the mod, which carries the
   block state, as vanilla's block particles do. The client reads the look from
