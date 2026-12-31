@@ -3,7 +3,10 @@ package com.payangar.softleaves.gametest;
 import com.payangar.softleaves.foliage.FoliageShedding;
 import com.payangar.softleaves.foliage.FoliageShedding.Leaf;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -194,6 +197,42 @@ public class FoliageServerGameTest {
             slow.discard();
             helper.succeed();
         });
+    }
+
+    /** Foliage slows an arrow along its way: shot upwards, it does not end up climbing. */
+    @GameTest
+    public void anArrowKeepsItsDirection(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(1, 1, 1, 5, 6, 7)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        Vec3 shot = new Vec3(0.0, 0.4, 2.0);
+        Arrow arrow = helper.spawn(EntityTypes.ARROW, new Vec3(3.5, 3.0, 0.8));
+        arrow.setNoGravity(true);
+        arrow.setDeltaMovement(shot);
+        helper.runAfterDelay(4, () -> {
+            Vec3 left = arrow.getDeltaMovement();
+            arrow.discard();
+            helper.assertTrue(left.length() < shot.length() / 2.0, "the leaves did not slow the arrow: " + left);
+            helper.assertTrue(
+                    left.normalize().dot(shot.normalize()) > 0.999, "the leaves turned the arrow from " + shot + " to " + left);
+            helper.succeed();
+        });
+    }
+
+    /** However many leaves a crash calls for, they come from everywhere the body goes through. */
+    @GameTest
+    public void aCrashShedsLeavesAllAround(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(3, 3, 3, 4, 3, 4)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        AABB body = AABB.ofSize(helper.absoluteVec(new Vec3(4.0, 4.0, 4.0)), 1.4, 1.4, 1.4);
+        List<Leaf> leaves = shedOften(helper, body, new Vec3(0.0, -1.5, 0.0));
+        Map<BlockPos, Long> bySource =
+                leaves.stream().collect(Collectors.groupingBy(Leaf::source, Collectors.counting()));
+        helper.assertTrue(
+                bySource.size() == 4 && Collections.min(bySource.values()) > Collections.max(bySource.values()) / 2,
+                "the leaves come from one side: " + bySource);
+        helper.succeed();
     }
 
     private static Arrow shoot(GameTestHelper helper, Vec3 at, double speed) {

@@ -25,7 +25,7 @@ public final class FoliageDrag {
     private FoliageDrag() {}
 
     /**
-     * The velocity left by a drag. A jump rises as high as in the open, or foliage a block deep could
+     * The velocity a drag leaves to a body that can jump. A jump rises as high as in the open, or foliage a block deep could
      * not be climbed out of: only what is faster than a jump is braked on the way up.
      */
     public static Vec3 brake(Vec3 velocity, double drag) {

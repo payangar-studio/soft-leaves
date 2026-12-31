@@ -65,7 +65,10 @@ public final class FoliagePassage {
                 diving,
                 CommonEntrypoint.resistance(level.isClientSide()));
 
-        entity.setDeltaMovement(FoliageDrag.brake(entity.getDeltaMovement(), drag));
+        Vec3 velocity = entity.getDeltaMovement();
+        // Only a body jumps: whatever is thrown is slowed along its way.
+        entity.setDeltaMovement(
+                entity instanceof LivingEntity ? FoliageDrag.brake(velocity, drag) : velocity.scale(1.0 - drag));
         // The momentum foliage absorbs softens the landing. A dive cuts through instead of resting
         // on the leaves: it keeps its whole fall distance.
         if (falling && !diving && entity.fallDistance > 0.0) {
