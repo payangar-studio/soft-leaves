@@ -54,6 +54,11 @@ are integers, kept apart from the floats.
 
 - **Fact.** Fabric's renderer does not shade quite like vanilla's: some corners
   come out lighter or darker.
+- **Fact.** Where biomes meet, Sodium blends the colour of some leaves from corner
+  to corner in its meshes, and nowhere else: the mod does the same when Sodium is
+  there.
+- **Decision.** Leaves that a resource pack or a mod makes translucent stay in the
+  mesh, still: the pipelines of the mod do not blend.
 
 - **Decision.** Everything else is in `common`. The loaders' entrypoints register
   these events and call it: events rather than one shared mixin each.
