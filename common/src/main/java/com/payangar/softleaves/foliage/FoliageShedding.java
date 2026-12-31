@@ -31,6 +31,9 @@ public final class FoliageShedding {
     /** Faster than this, in blocks per tick, a body tears off no more leaves. */
     private static final double MOST_IMPACT = 1.2;
 
+    /** Coming out from below, however slowly, a body lets fall what it loosened on its way: as if this fast. */
+    private static final double LEAST_FALL = 0.4;
+
     /** Leaves per block of surface brushed, and per block travelled along it. */
     private static final double BRUSHED = 3.5;
 
@@ -38,10 +41,10 @@ public final class FoliageShedding {
     private static final int MAX_LEAVES = 84;
 
     /** The launch, in blocks per tick: what the impact gives, and what is kept of the body's movement. */
-    private static final double MIN_LAUNCH = 0.04;
+    private static final double MIN_LAUNCH = 0.03;
 
-    private static final double LAUNCH_PER_IMPACT = 0.45;
-    private static final double MAX_LAUNCH = 0.35;
+    private static final double LAUNCH_PER_IMPACT = 0.4;
+    private static final double MAX_LAUNCH = 0.45;
 
     /** What a leaf keeps of the movement of a body that brushes it. */
     private static final double CARRIED = 0.3;
@@ -51,6 +54,9 @@ public final class FoliageShedding {
 
     /** The shaft and the feathers of an arrow or a trident, half as wide as its box. */
     private static final double ARROW_WIDTH = 0.25;
+
+    /** How much of its width a body keeps when it sneaks: it slips between the leaves. */
+    private static final double SNEAKING = 0.5;
 
     /** Leaves are born just out of the block, which would hide them. */
     private static final double OUTSIDE = 0.06;
@@ -67,6 +73,23 @@ public final class FoliageShedding {
                 : entity.getBoundingBox();
     }
 
+    /** The part of an entity that tears leaves off. */
+    public static AABB tearingBodyOf(Entity entity) {
+        AABB body = bodyOf(entity);
+        double slack = (1.0 - SNEAKING) / 2.0;
+        return entity.isShiftKeyDown()
+                ? body.deflate(body.getXsize() * slack, 0.0, body.getZsize() * slack)
+                : body;
+    }
+
+    /**
+     * How many leaves a body tears off per block of surface, against an arrow: the wider it is, the more
+     * leaves it pushes aside whole.
+     */
+    private static double tearingOf(AABB body) {
+        return Math.min(1.0, Math.sqrt(ARROW_WIDTH / body.getXsize()));
+    }
+
     /**
      * @param box the body's box, after its movement
      * @param movement how far it moved this tick
@@ -81,7 +104,7 @@ public final class FoliageShedding {
         }
         // Too many leaves are fewer everywhere, rather than all from the first faces.
         double all = contacts.stream().mapToDouble(Contact::expected).sum();
-        double share = Math.min(1.0, MAX_LEAVES / all);
+        double share = Math.min(tearingOf(box), MAX_LEAVES / all);
         List<Leaf> leaves = new ArrayList<>();
         for (Contact contact : contacts) {
             for (int left = roundRandomly(random, contact.expected * share); left > 0; left--) {
@@ -119,6 +142,9 @@ public final class FoliageShedding {
                 double through = Math.abs(movement.get(side.getAxis()));
                 double alongShare = Math.sqrt(Math.max(0.0, 1.0 - through * through / movement.lengthSqr()));
                 double impact = crossed ? Math.min(MOST_IMPACT, through) : 0.0;
+                if (crossed && side == Direction.DOWN && movement.y < 0.0) {
+                    impact = Math.max(LEAST_FALL, impact);
+                }
                 double expected = areaOf(contact, side.getAxis())
                         * (impact * (LINEAR + QUADRATIC * impact) + alongShare * step.length() * BRUSHED);
                 contacts.add(new Contact(pos.immutable(), state, side, contact, crossed, expected));
@@ -192,7 +218,9 @@ public final class FoliageShedding {
         double aside = crossed ? 0.0 : Math.max(0.0, 1.0 + 2.0 * inwards / all);
         boolean enters = inwards < 0.0 && aside == 0.0;
         double strength = crossed ? all : along.length() * 0.5;
-        double speed = Math.min(MAX_LAUNCH, MIN_LAUNCH + strength * LAUNCH_PER_IMPACT) * (0.6 + 0.8 * random.nextDouble());
+        // Gentle at a walk, then more and more: only a crash or a shot throws leaves far.
+        double launch = Math.min(MAX_LAUNCH, MIN_LAUNCH + LAUNCH_PER_IMPACT * strength * Math.sqrt(strength));
+        double speed = launch * (0.6 + 0.8 * random.nextDouble());
         Vec3 way = enters
                 ? movement.scale(-speed * Mth.lerp(slant, 0.4, 1.0) / all)
                 : along.scale(crossed ? speed / all : Math.min(CARRIED, MAX_LAUNCH / all))

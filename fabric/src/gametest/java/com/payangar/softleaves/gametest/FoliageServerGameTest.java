@@ -251,6 +251,38 @@ public class FoliageServerGameTest {
         helper.succeed();
     }
 
+    /** Foliage has slowed a body down by the time it comes out from below: leaves fall with it all the same. */
+    @GameTest
+    public void leavesFallFromUnderneath(GameTestHelper helper) {
+        BlockPos bush = new BlockPos(3, 4, 3);
+        helper.setBlock(bush, LEAVES);
+        Vec3 slow = new Vec3(0.0, -0.06, 0.0);
+        // The feet are just past the lower side.
+        AABB body = AABB.ofSize(helper.absoluteVec(new Vec3(3.5, 4.87, 3.5)), 0.6, 1.8, 0.6);
+        List<Leaf> leaves = shedOften(helper, body, slow);
+        double bottom = helper.absolutePos(bush).getY();
+        double fallen = leaves.stream().filter(leaf -> leaf.position().y < bottom).count() / 200.0;
+        helper.assertTrue(fallen >= 3.0 && fallen <= 8.0, fallen + " leaves fall from underneath");
+        helper.succeed();
+    }
+
+    /** A body that sneaks slips between the leaves. */
+    @GameTest
+    public void sneakingTearsFewerLeavesOff(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(2, 2, 2, 5, 2, 5)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(4.0, 2.9, 4.0));
+        Vec3 fall = new Vec3(0.0, -0.6, 0.0);
+        int upright = shedOften(helper, FoliageShedding.tearingBodyOf(pig), fall).size();
+        pig.setShiftKeyDown(true);
+        int sneaking = shedOften(helper, FoliageShedding.tearingBodyOf(pig), fall).size();
+        pig.discard();
+        helper.assertTrue(
+                sneaking > 0 && sneaking < upright / 2, sneaking + " leaves sneaking, against " + upright);
+        helper.succeed();
+    }
+
     /** However many leaves a crash calls for, they come from everywhere the body goes through. */
     @GameTest
     public void aCrashShedsLeavesAllAround(GameTestHelper helper) {

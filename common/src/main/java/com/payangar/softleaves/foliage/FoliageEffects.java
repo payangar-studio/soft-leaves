@@ -50,7 +50,7 @@ final class FoliageEffects {
 
     private static void shedLeaves(ServerLevel level, Entity entity, Vec3 movement) {
         for (FoliageShedding.Leaf leaf :
-                FoliageShedding.shed(level, FoliageShedding.bodyOf(entity), movement, entity.getRandom())) {
+                FoliageShedding.shed(level, FoliageShedding.tearingBodyOf(entity), movement, entity.getRandom())) {
             Vec3 at = leaf.position();
             Vec3 velocity = leaf.velocity();
             // A count of 0 sends one particle with this velocity.
