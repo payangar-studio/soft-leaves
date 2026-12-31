@@ -1,0 +1,111 @@
+# Passing through foliage
+
+Leaves blocks stop nothing any more. Whatever goes through them is slowed
+down, is heard, and tears leaves off.
+
+## In game
+
+- **Everything goes through**: players, mobs, items, projectiles, and the
+  third-person camera. Mobs choose their way through foliage as if it were
+  air. The block can still be aimed at, broken and stood next to: only its
+  collision is gone.
+- **Foliage brakes**. Each tick in foliage takes away the same share of the
+  speed, whatever the speed: what goes twice as fast goes through twice as much
+  foliage. An arrow crosses a bush; a fall is caught by a canopy.
+- **Buried is slower**: with foliage at both the feet and the eyes, a living
+  body is braked 1.8 times as hard.
+- **A jump stays a jump**: the upward speed of a plain jump is not braked, or
+  foliage one block deep could not be climbed out of.
+- **Diving**: sneaking while falling cuts through, with 30 % of the drag, and
+  keeps the whole fall damage. Otherwise the canopy absorbs the fall distance
+  as it brakes.
+- **It is heard**: rustling, more often and louder with speed; the sound of a
+  broken leaves block when something crashes in at 0.5 block per tick or more.
+- **Leaves come off** where the body crosses or brushes a face open to the
+  air, as many as its size and its speed call for. They leave the way the body
+  goes: off the face where it enters, carried along where it comes out. They
+  have the colour of their block, are stopped by the air within a second, then
+  swing down.
+
+What must never happen:
+
+- a leaf born in the heart of a bush, where nothing opens to the air;
+- an arrow stuck in leaves;
+- a leaf against the eyes, filling the screen.
+
+| Example | What is seen |
+|---|---|
+| A player walks into a bush | One or two leaves, a rustle, a walk a third slower |
+| A player falls into a canopy from 20 blocks | A burst of up to 84 leaves, a crash, a soft landing |
+| An arrow goes through a bush | About 9 leaves, and the arrow comes out on the other side |
+
+## How it is built
+
+| Part | Side | What it does |
+|---|---|---|
+| `LeavesBlockMixin` | both | Gives movers an empty collision shape; `entityInside` calls the passage |
+| `BlockCollisionsMixin` | both | The same for the movers that do not name themselves, such as particles |
+| `AbstractArrowMixin` | both | An arrow asks its block for a shape outside of any collision: empty for leaves |
+| `WalkNodeEvaluatorMixin` | server | Leaves are open to mob paths |
+| `FoliagePassage` | both | Once per tick and per entity: measures the movement, brakes, triggers the effects |
+| `FoliageDrag` | both | The share of the speed taken away |
+| `FoliageEffects` | server | Sounds and particles, sent to the players around |
+| `FoliageShedding` | server | Which leaves come off, where, and how they are thrown |
+| `soft_leaves:torn_leaf` | both | The mod's particle type, carrying the state of the leaves block |
+| `TornLeafParticle` | client | Vanilla's falling leaf, with a flight of its own, in the look of its block |
+
+### Braking
+
+- **Fact.** The client simulates its own player, and the server everything
+  else: both must brake alike, hence the `resistance` setting in the server
+  scope, sent to the clients.
+- **Decision.** The movement is measured from the positions, not read from the
+  delta movement: an entity on the ground keeps a residual gravity there.
+- **Decision.** The drag of a tick is weighted by the share of its movement
+  that was in foliage, sampled every half block: a fast arrow may have reached
+  the bush only at the end of the tick.
+- `BASE` 0.33, buried × 1.8, diving × 0.30, never more than 0.95 a tick.
+
+### Shedding
+
+The movement of the tick is cut in steps of 0.3 block. At each step, each face
+of a leaves block that is open to the air and within 0.25 block of the body
+expects a number of leaves: the area in contact, times
+`impact × (28 + 70 × impact)` when the body crosses the face, plus 3.5 per
+block travelled along it. The impact is the speed across the face, 1.2 at most.
+At most 84 leaves a tick.
+
+- **Decision.** Only the server decides: everyone around sees the same leaves.
+- **Decision.** The leaves are a particle type of the mod, which carries the
+  block state, as vanilla's block particles do. The client reads the look from
+  it: the sprites of the falling leaf of that block, and its colour at that
+  place, which only the client knows.
+
+| Ruled out | Why |
+|---|---|
+| Sending vanilla's falling leaves, and changing them on arrival | Two injections into vanilla's particles, and a colour of 0 to mean "ask the block" |
+| One particle type per tree | The leaves of other mods would lose their own falling leaf |
+
+### The flight of a leaf
+
+`TornLeafParticle` extends vanilla's `FallingLeavesParticle`. It starts with the
+speed given by the server, loses 12 % of it each tick, falls at about a block
+per second, and swings from side to side once slow: the swing grows over the
+first 12 ticks. It is not drawn within 0.6 block of the eyes.
+
+### Mixins
+
+| Mixin | Why nothing else does it |
+|---|---|
+| `LeavesBlockMixin` | The collision of a block is asked to its class; an event per collision exists on no loader |
+| `BlockCollisionsMixin` | A particle asks for collisions without naming itself, as does a question about the shape of the block |
+| `AbstractArrowMixin` | The arrow asks for the shape with no mover, and gets the full cube |
+| `WalkNodeEvaluatorMixin` | Vanilla tests the class of leaves before asking the block |
+| `EntityMixin` | The state of a passage lives and dies with its entity; nothing is saved |
+| Two accessors, for the falling leaf of a block and the sprites of a particle | Read only; both fields are private |
+
+### Tests
+
+Server gametests, on both loaders: a jump in foliage, leaves that come off the
+faces, never inside, by size and by speed, arrows that go through, distances
+crossed at several speeds. Client gametest, on Fabric: the colour of the leaves.
