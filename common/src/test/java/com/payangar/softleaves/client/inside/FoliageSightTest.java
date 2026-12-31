@@ -67,9 +67,10 @@ class FoliageSightTest {
     /** Building the mesh again takes a few frames: it starts before the camera is in. */
     @Test
     void leavesLeaveTheMeshAsTheCameraComesClose() {
-        look(LeavesLevel.search(pos -> isAt(pos, 1, 2)), EYES, 0.1F);
-        assertTrue(leavesOutOfMesh().contains(BlockPos.asLong(1, 0, 0)));
+        // Two ticks away for a player who turns fast.
         look(LeavesLevel.search(pos -> isAt(pos, 4, 5)), EYES, 0.1F);
+        assertTrue(leavesOutOfMesh().contains(BlockPos.asLong(4, 0, 0)));
+        look(LeavesLevel.search(pos -> isAt(pos, 5, 5)), EYES, 0.1F);
         assertTrue(leavesOutOfMesh().isEmpty());
     }
 

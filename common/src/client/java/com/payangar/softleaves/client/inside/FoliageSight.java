@@ -21,8 +21,11 @@ public final class FoliageSight {
     /** Once open, a foliage stays so until the camera is this far out of it, in blocks: it would blink. */
     private static final float OUT = 0.25F;
 
-    /** Its leaves leave the mesh when the camera is this close: building it again takes a few frames. */
-    private static final double CLOSE = 1.5;
+    /**
+     * Its leaves leave the mesh when the camera is this close: building it again takes a few frames, and the
+     * camera goes through 2 blocks in a tick when the player turns fast.
+     */
+    private static final double CLOSE = 3.7;
 
     /** At least this long from closed to open: the camera itself may jump. */
     private static final float SECONDS = 0.4F;
