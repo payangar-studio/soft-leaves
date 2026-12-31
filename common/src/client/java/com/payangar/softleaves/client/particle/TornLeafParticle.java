@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -23,6 +25,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A leaf torn off a block, in the look of the falling leaves of that block. Unlike them it can be thrown:
@@ -73,37 +76,39 @@ public final class TornLeafParticle extends FallingLeavesParticle {
             double zSpeed,
             RandomSource random) {
         BlockState state = options.getState();
-        boolean tinted = !(state.getBlock() instanceof UntintedParticleLeavesBlock);
-        ParticleType<?> falling = tinted
-                ? ParticleTypes.TINTED_LEAVES
-                : ((UntintedParticleLeavesBlockAccessor) state.getBlock())
-                        .softleaves$leafParticle()
-                        .getType();
+        ParticleOptions falling = state.getBlock() instanceof UntintedParticleLeavesBlock
+                ? ((UntintedParticleLeavesBlockAccessor) state.getBlock()).softleaves$leafParticle()
+                : null;
+        SpriteSet own = falling == null ? null : spritesOf(falling.getType());
         TornLeafParticle leaf = new TornLeafParticle(
                 level,
                 x,
                 y,
                 z,
-                spritesOf(falling).get(random),
+                (own != null ? own : spritesOf(ParticleTypes.TINTED_LEAVES)).get(random),
                 falling == ParticleTypes.CHERRY_LEAVES ? Fall.PETAL : Fall.LEAF);
         leaf.setParticleSpeed(xSpeed, ySpeed, zSpeed);
-        if (tinted) {
-            BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(state, 0);
-            if (source != null) {
-                int color = source.colorInWorld(state, level, BlockPos.containing(x, y, z));
-                leaf.setColor(ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color));
-            }
+        if (falling instanceof ColorParticleOption color) {
+            leaf.setColor(color.getRed(), color.getGreen(), color.getBlue());
+        } else if (own == null) {
+            int color = colorOf(state, level, BlockPos.containing(x, y, z));
+            leaf.setColor(ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color));
         }
         return leaf;
     }
 
-    /** The leaves of another mod may fall as a particle that has no sprites. */
-    private static SpriteSet spritesOf(ParticleType<?> type) {
+    /** The colour of grey sprites: the tint of the block, or what stands for it on a map when it has none. */
+    private static int colorOf(BlockState state, ClientLevel level, BlockPos pos) {
+        BlockTintSource source = Minecraft.getInstance().getBlockColors().getTintSource(state, 0);
+        return source != null ? source.colorInWorld(state, level, pos) : state.getMapColor(level, pos).col;
+    }
+
+    /** The sprites of a particle type; the leaves of another mod may fall as one that has none. */
+    private static @Nullable SpriteSet spritesOf(ParticleType<?> type) {
         ParticleEngineAccessor engine = (ParticleEngineAccessor) Minecraft.getInstance().particleEngine;
         Map<Identifier, ? extends SpriteSet> sprites =
                 ((ParticleResourcesAccessor) engine.softleaves$resources()).softleaves$spriteSets();
-        SpriteSet own = sprites.get(BuiltInRegistries.PARTICLE_TYPE.getKey(type));
-        return own != null ? own : sprites.get(BuiltInRegistries.PARTICLE_TYPE.getKey(ParticleTypes.TINTED_LEAVES));
+        return sprites.get(BuiltInRegistries.PARTICLE_TYPE.getKey(type));
     }
 
     @Override
@@ -113,6 +118,17 @@ public final class TornLeafParticle extends FallingLeavesParticle {
         xd += Math.cos(heading) * push;
         zd += Math.sin(heading) * push;
         super.tick();
+    }
+
+    /** Vanilla freezes a particle that a block stops on its way up, as if it had landed. */
+    @Override
+    public void move(double x, double y, double z) {
+        if (y > 0.0 && !level.noBlockCollision(null, getBoundingBox().expandTowards(0.0, y, 0.0))) {
+            yd = 0.0;
+            super.move(x, 0.0, z);
+        } else {
+            super.move(x, y, z);
+        }
     }
 
     @Override
