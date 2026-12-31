@@ -2,11 +2,23 @@ package com.payangar.softleaves.fabric.client;
 
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
+import com.payangar.softleaves.client.compat.IrisShaderPacks;
+import com.payangar.softleaves.client.compat.SodiumBlockFaces;
+import com.payangar.softleaves.client.moving.BlockFaces;
+import com.payangar.softleaves.client.moving.FoliagePipeline;
+import com.payangar.softleaves.client.moving.MovingLeaves;
 import com.payangar.softleaves.client.particle.TornLeafParticle;
 import com.payangar.softleaves.foliage.TornLeaf;
 import com.payangar.softleaves.vendor.network.FabricNetworkClient;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.world.level.block.LeavesBlock;
 
 /** Fabric's client entrypoint, named in the generated fabric.mod.json. */
 public final class FabricClientEntrypoint implements ClientModInitializer {
@@ -14,6 +26,24 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     public void onInitializeClient() {
         FabricNetworkClient.register(CommonEntrypoint.NETWORK);
         ParticleProviderRegistry.getInstance().register(TornLeaf.TYPE, TornLeafParticle::create);
+        registerMovingLeaves();
         ClientEntrypoint.init();
+    }
+
+    private static void registerMovingLeaves() {
+        FoliagePipeline pipeline = new FoliagePipeline(RenderPipelines.BLOCK_SNIPPET, RenderType::create);
+        pipeline.pipelines().forEach(RenderPipelines::register);
+        BlockFaces faces = FabricBlockFaces::collect;
+        MovingLeaves.INSTANCE.setDrawing(
+                pipeline, FabricLoader.getInstance().isModLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
+        if (FabricLoader.getInstance().isModLoaded(IrisShaderPacks.MOD_ID)) {
+            MovingLeaves.INSTANCE.setShaderPackInUse(IrisShaderPacks::inUse);
+        }
+        ModelLoadingPlugin.register(context -> context.modifyBlockModelAfterBake()
+                .register((model, block) ->
+                        block.state().getBlock() instanceof LeavesBlock ? new FabricLeavesModel(model) : model));
+        ClientTickEvents.END_CLIENT_TICK.register(MovingLeaves.INSTANCE::tick);
+        LevelRenderEvents.COLLECT_SUBMITS.register(context ->
+                MovingLeaves.INSTANCE.submit(context.submitNodeCollector(), context.poseStack()));
     }
 }

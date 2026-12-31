@@ -6,7 +6,10 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": ["com.payangar.softleaves.gametest.FoliageServerGameTest"],
-    "fabric-client-gametest": ["com.payangar.softleaves.gametest.FoliageClientGameTest"]
+    "fabric-client-gametest": [
+      "com.payangar.softleaves.gametest.FoliageClientGameTest",
+      "com.payangar.softleaves.client.moving.MovingLeavesClientGameTest"
+    ]
   },
   "depends": {
     "fabric-api": "*"

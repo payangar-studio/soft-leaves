@@ -1,4 +1,6 @@
 {
   "soft_leaves.config.resistance": "Resistance",
-  "soft_leaves.config.resistance.tooltip": "How hard foliage slows down whatever moves through it. 0: not at all, 1: default."
+  "soft_leaves.config.resistance.tooltip": "How hard foliage slows down whatever moves through it. 0: not at all, 1: default.",
+  "soft_leaves.config.moving_foliage": "Moving Foliage",
+  "soft_leaves.config.moving_foliage.tooltip": "Foliage opens around whatever goes through it, and swings back behind it."
 }
