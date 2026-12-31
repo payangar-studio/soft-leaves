@@ -23,8 +23,9 @@ down, is heard, and tears leaves off.
 - **It is heard**: rustling, more often and louder with speed; the sound of a
   broken leaves block when something crashes in at 0.5 block per tick or more.
 - **Leaves come off** where the body crosses or brushes a face open to the
-  air, as many as its size and its speed call for. They leave the way the body
-  goes: off the face where it enters, carried along where it comes out. They
+  air, as many as its size and its speed call for. They keep to the way of
+  the body, however slanted: back along it where it enters, on with it where it comes
+  out. They
   have the colour of their block, are stopped by the air within a second, then
   swing down.
 
