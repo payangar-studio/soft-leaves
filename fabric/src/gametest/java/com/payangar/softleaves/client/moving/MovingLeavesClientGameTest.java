@@ -2,13 +2,11 @@ package com.payangar.softleaves.client.moving;
 
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
+import com.payangar.softleaves.client.Shots;
 import com.payangar.softleaves.mixin.client.LevelRendererAccessor;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -97,7 +95,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         run(change);
         settle();
         BufferedImage out = shot(scene + "_out");
-        check(differences(NIGHT, before, out) > MANY, scene + ": the change does not show");
+        check(Shots.differences(NIGHT, before, out) > MANY, scene + ": the change does not show");
         putBack();
         same(scene, NIGHT, shot(scene + "_in_mesh"), out);
     }
@@ -106,7 +104,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         BufferedImage still = shot("still");
         run("summon armor_stand 0.5 100 0.9 " + STAND);
         settle();
-        check(differences(NIGHT, still, shot("moved")) > MANY, "leaves do not move around a body");
+        check(Shots.differences(NIGHT, still, shot("moved")) > MANY, "leaves do not move around a body");
         // As with a shader pack, which does not draw the leaves out of the mesh.
         context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> true));
         waitUntilBack();
@@ -205,35 +203,12 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
     }
 
     private BufferedImage shot(String name) {
-        // Leaves fall off the hedge now and then.
-        context.runOnClient(client -> client.particleEngine.clearParticles());
-        Path path = context.takeScreenshot("moving_leaves_" + name);
-        try {
-            return ImageIO.read(path.toFile());
-        } catch (IOException e) {
-            throw new AssertionError(e);
-        }
+        return Shots.take(context, "moving_leaves_" + name);
     }
 
     private static void same(String scene, int shade, BufferedImage expected, BufferedImage actual) {
-        int differences = differences(shade, expected, actual);
+        int differences = Shots.differences(shade, expected, actual);
         check(differences <= FEW, scene + ": " + differences + " pixels differ");
-    }
-
-    private static int differences(int shade, BufferedImage expected, BufferedImage actual) {
-        int differences = 0;
-        for (int y = 0; y < expected.getHeight(); y++) {
-            for (int x = 0; x < expected.getWidth(); x++) {
-                int a = expected.getRGB(x, y);
-                int b = actual.getRGB(x, y);
-                int off = 0;
-                for (int shift = 0; shift < 24; shift += 8) {
-                    off = Math.max(off, Math.abs((a >> shift & 0xFF) - (b >> shift & 0xFF)));
-                }
-                differences += off > shade ? 1 : 0;
-            }
-        }
-        return differences;
     }
 
     private static void check(boolean condition, String failure) {

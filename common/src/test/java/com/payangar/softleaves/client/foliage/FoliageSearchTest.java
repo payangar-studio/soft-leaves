@@ -1,4 +1,4 @@
-package com.payangar.softleaves.client.moving;
+package com.payangar.softleaves.client.foliage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -8,11 +8,6 @@ import com.payangar.softleaves.GameBootstrap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,33 +19,7 @@ class FoliageSearchTest {
         GameBootstrap.run();
     }
 
-    /** Leaves everywhere from x = 0 on, air before. */
-    private final FoliageSearch foliage = new FoliageSearch(new BlockGetter() {
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return null;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            return (pos.getX() < 0 ? Blocks.AIR : Blocks.OAK_LEAVES).defaultBlockState();
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Override
-        public int getHeight() {
-            return 384;
-        }
-
-        @Override
-        public int getMinY() {
-            return -64;
-        }
-    });
+    private final FoliageSearch foliage = LeavesLevel.search(pos -> pos.getX() >= 0);
 
     @Test
     void onlyTheLeavesWithinReachAreFound() {
@@ -70,6 +39,21 @@ class FoliageSearchTest {
         assertEquals(0.1, foliage.depthOf(new AABB(-0.5, 0.2, 0.2, 0.1, 0.8, 0.8)), 1.0E-9);
         assertFalse(foliage.touches(new AABB(-0.6, 0.2, 0.2, 0.0, 0.8, 0.8)));
         assertTrue(foliage.touches(new AABB(-0.5, 0.2, 0.2, 0.1, 0.8, 0.8)));
+    }
+
+    @Test
+    void aPointIsAsDeepAsItIsFarFromOpenAir() {
+        assertEquals(0.0F, foliage.depthOf(new Vec3(-0.1, 0.5, 0.5)));
+        assertEquals(0.25F, foliage.depthOf(new Vec3(0.25, 0.5, 0.5)), 1.0E-6F);
+        assertEquals(1.75F, foliage.depthOf(new Vec3(1.75, 0.5, 0.5)), 1.0E-6F);
+        assertEquals(3.0F, foliage.depthOf(new Vec3(9.5, 0.5, 0.5)), 1.0E-6F);
+    }
+
+    @Test
+    void theClosestLeavesAreLookedForUpToADistance() {
+        assertEquals(0.5, foliage.distanceTo(new Vec3(-0.5, 0.5, 0.5), 0.7), 1.0E-9);
+        assertEquals(0.7, foliage.distanceTo(new Vec3(-0.9, 0.5, 0.5), 0.7), 1.0E-9);
+        assertEquals(0.0, foliage.distanceTo(new Vec3(0.5, 0.5, 0.5), 0.7), 1.0E-9);
     }
 
     private LongSet around(Vec3 feet, double height, double reach) {

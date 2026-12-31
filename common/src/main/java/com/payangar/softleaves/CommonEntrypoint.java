@@ -24,6 +24,10 @@ public final class CommonEntrypoint {
     public static final Setting<Boolean> MOVING_FOLIAGE =
             CONFIG.define(Setting.bool("moving_foliage", Scope.CLIENT, true));
 
+    /** Whether leaves hold to the edges of the screen, and brush past, with the head in foliage. */
+    public static final Setting<Boolean> LEAVES_ON_SCREEN =
+            CONFIG.define(Setting.bool("leaves_on_screen", Scope.CLIENT, true));
+
     /**
      * The mod's settings, which {@link #NETWORK} syncs and the client entrypoint gives to the
      * generated config screen.

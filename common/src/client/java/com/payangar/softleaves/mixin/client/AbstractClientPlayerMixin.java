@@ -17,6 +17,6 @@ abstract class AbstractClientPlayerMixin {
         AbstractClientPlayer self = (AbstractClientPlayer) (Object) this;
         BlockPos eyes = BlockPos.containing(self.getEyePosition());
         boolean inFoliage = self.level().getBlockState(eyes).getBlock() instanceof LeavesBlock;
-        return inFoliage ? modifier * Mth.lerp(effectScale, 1.0F, 0.9F) : modifier;
+        return inFoliage ? modifier * Mth.lerp(effectScale, 1.0F, 0.93F) : modifier;
     }
 }

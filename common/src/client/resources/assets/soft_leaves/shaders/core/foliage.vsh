@@ -1,7 +1,7 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// Vanilla's core/block, with the displacement of the springs.
+// Vanilla's core/block, with the displacement of the springs, and what leaves look like from inside.
 
 #include <minecraft:fog.glsl>
 #include <minecraft:dynamictransforms.glsl>
@@ -15,13 +15,30 @@ layout(location = 3) in ivec2 UV2;
 
 uniform sampler2D Sampler2;
 
-// The springs of FoliageField, relative to the camera: their number on the first line, then a line each.
+// Relative to the camera. The first line holds, then each spring of FoliageField has a line:
+// 0: the number of springs, how much brighter the leaves around the eyes are, how much of the heap shows,
+//    and 1 in third person
+// 1: the place of the eyes in the world, modulo 64 blocks
+// 2: the middle of the body to keep in sight in third person
+// 3: the distances from the eyes where the faces of the blocks are gone, and whole
 uniform sampler2D Springs;
 
 layout(location = 0) out float sphericalVertexDistance;
 layout(location = 1) out float cylindricalVertexDistance;
 layout(location = 2) out vec4 vertexColor;
 layout(location = 3) out vec2 texCoord0;
+layout(location = 4) out vec3 fromEyes;
+// The distances from the eyes the leaves appear between, then those they vanish between, 0 for none.
+layout(location = 5) flat out vec4 fading;
+// The body to keep in sight, and how far this foliage opens before it.
+layout(location = 6) flat out vec4 sight;
+layout(location = 7) flat out float shown;
+
+// What the alpha of a vertex stands for: see LeavesQuads.
+const int STILL = 0;
+const int HEAP = 1;
+const int CLOSED = 150;
+const float OPENINGS = 100.0;
 
 const float LIMIT = 0.5;
 
@@ -45,16 +62,47 @@ vec3 displacement(vec3 pos) {
     return sum * LIMIT / (LIMIT + length(sum));
 }
 
+// The faces around the eyes, crumpled: each corner has its own offset, shared by the faces it joins.
+vec3 crumple(vec3 pos, float heap) {
+    vec3 eyes = texelFetch(Springs, ivec2(1, 0), 0).xyz;
+    vec3 corner = mod(round((pos + eyes) * 2.0), 128.0);
+    vec3 offset = fract(sin(vec3(
+            dot(corner, vec3(12.9898, 78.233, 37.719)),
+            dot(corner, vec3(39.346, 11.135, 83.155)),
+            dot(corner, vec3(73.156, 52.235, 9.151)))) * 43758.5453) - 0.5;
+    return offset * 0.45 * heap * (1.0 - smoothstep(1.2, 2.4, length(pos)));
+}
+
 void main() {
     vec3 pos = Position + ModelOffset;
-    // A block that must coincide with the one of the mesh comes with a transparent colour.
-    if (Color.a > 0.5) {
+    int kind = int(Color.a * 255.0 + 0.5);
+    vec4 color = vec4(Color.rgb, 1.0);
+    fading = vec4(0.0);
+    sight = vec4(0.0);
+    shown = 1.0;
+    // A still block must coincide with the one of the mesh.
+    if (kind != STILL) {
+        vec4 view = texelFetch(Springs, ivec2(0, 0), 0);
+        if (kind == HEAP) {
+            fading = vec4(0.5, 1.1, 1.6, 2.4);
+            shown = view.z;
+        } else {
+            float opening = float(kind - CLOSED) / OPENINGS;
+            // In third person, only the foliage that opens clears the camera.
+            fading.xy = texelFetch(Springs, ivec2(3, 0), 0).xy * (view.w > 0.0 ? opening : 1.0);
+            sight = vec4(texelFetch(Springs, ivec2(2, 0), 0).xyz, opening);
+            pos += crumple(pos, view.z);
+        }
         pos += displacement(pos);
+        // Keeps the shading: the darkest leaves stay the darkest.
+        float brightest = max(max(color.r, color.g), color.b);
+        color.rgb *= 1.0 + view.y * (1.0 - brightest) * (1.0 - smoothstep(0.8, 2.4, length(pos)));
     }
+    fromEyes = pos;
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 
     sphericalVertexDistance = fog_spherical_distance(pos);
     cylindricalVertexDistance = fog_cylindrical_distance(pos);
-    vertexColor = vec4(Color.rgb, 1.0) * sample_lightmap(Sampler2, UV2);
+    vertexColor = color * sample_lightmap(Sampler2, UV2);
     texCoord0 = UV0;
 }

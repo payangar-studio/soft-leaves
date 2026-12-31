@@ -2,6 +2,7 @@ package com.payangar.softleaves.client.foliage;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.payangar.softleaves.client.moving.MovingLeaves;
 import java.util.EnumSet;
 import java.util.Set;
 import net.minecraft.client.Camera;
@@ -42,7 +43,8 @@ public final class FoliageInterior {
         Vec3 eyes = camera.position();
         BlockPos pos = BlockPos.containing(eyes);
         BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof LeavesBlock)) {
+        // Out of the mesh, the block turns into a heap of leaves around the eyes.
+        if (!(state.getBlock() instanceof LeavesBlock) || MovingLeaves.INSTANCE.isDrawn(pos)) {
             return;
         }
         Set<Direction> faces = visibleFaces(level, state, pos);
