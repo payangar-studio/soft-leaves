@@ -49,8 +49,8 @@ public final class MovingLeaves {
     private final Queue<DisplayedMesh> displayedMeshes = new ConcurrentLinkedQueue<>();
     /** Read by the client gametests too. */
     final LeavesOutOfMesh leaves = new LeavesOutOfMesh(Util::getNanos);
+    final FoliageField field = new FoliageField();
     private final Long2ObjectOpenHashMap<LeavesQuads> quads = new Long2ObjectOpenHashMap<>();
-    private final FoliageField field = new FoliageField();
     private final FoliageMovers movers = new FoliageMovers();
     private BooleanSupplier shaderPackInUse = () -> false;
     private BlockFaces faces;

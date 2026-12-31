@@ -2,6 +2,7 @@ package com.payangar.softleaves.neoforge.client;
 
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
+import com.payangar.softleaves.client.compat.IrisShaderPacks;
 import com.payangar.softleaves.client.moving.BlockFaces;
 import com.payangar.softleaves.client.moving.FoliagePipeline;
 import com.payangar.softleaves.client.moving.MovingLeaves;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
@@ -42,6 +44,9 @@ public final class NeoForgeClientEntrypoint {
             pipeline.pipelines().forEach(event::registerPipeline);
             MovingLeaves.INSTANCE.setDrawing(pipeline, BlockFaces::vanilla);
         });
+        if (ModList.get().isLoaded(IrisShaderPacks.MOD_ID)) {
+            MovingLeaves.INSTANCE.setShaderPackInUse(IrisShaderPacks::inUse);
+        }
         modBus.addListener((ModelEvent.ModifyBakingResult event) -> event.getBakingResult()
                 .blockStateModels()
                 .replaceAll((state, model) ->

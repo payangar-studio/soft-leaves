@@ -2,6 +2,7 @@ package com.payangar.softleaves.fabric.client;
 
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
+import com.payangar.softleaves.client.compat.IrisShaderPacks;
 import com.payangar.softleaves.client.moving.FoliagePipeline;
 import com.payangar.softleaves.client.moving.MovingLeaves;
 import com.payangar.softleaves.client.particle.TornLeafParticle;
@@ -12,6 +13,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -30,6 +32,9 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         FoliagePipeline pipeline = new FoliagePipeline(RenderPipelines.BLOCK_SNIPPET, RenderType::create);
         pipeline.pipelines().forEach(RenderPipelines::register);
         MovingLeaves.INSTANCE.setDrawing(pipeline, FabricBlockFaces::collect);
+        if (FabricLoader.getInstance().isModLoaded(IrisShaderPacks.MOD_ID)) {
+            MovingLeaves.INSTANCE.setShaderPackInUse(IrisShaderPacks::inUse);
+        }
         ModelLoadingPlugin.register(context -> context.modifyBlockModelAfterBake()
                 .register((model, block) ->
                         block.state().getBlock() instanceof LeavesBlock ? new FabricLeavesModel(model) : model));

@@ -66,6 +66,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
             run("time set noon");
             settle();
             leavesMoveAroundABody();
+            anArrowShakesLeavesAllAlongItsWay();
             context.runOnClient(client -> client.gui.hud.toggle());
         }
     }
@@ -94,6 +95,11 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         run("summon armor_stand 0.5 100 0.9 " + STAND);
         settle();
         check(differences(still, shot("moved")) > MANY, "leaves do not move around a body");
+        // As with a shader pack, which does not draw the leaves out of the mesh.
+        context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> true));
+        waitUntilBack();
+        same("with a shader pack", still, shot("shader_pack"));
+        context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> false));
         context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, false));
         settle();
         waitUntilBack();
@@ -102,6 +108,25 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         settle();
         putBack();
         same("once the body is gone", still, shot("gone"));
+    }
+
+    private void anArrowShakesLeavesAllAlongItsWay() {
+        // The log would stop it: through the other end of the hedge.
+        run("summon arrow 2.5 101.5 -2 {Motion:[0.0,0.0,2.5]}");
+        double nearest = Double.MAX_VALUE;
+        double farthest = 0.0;
+        for (int i = 0; i < 10; i++) {
+            context.waitTick();
+            for (double z : context.computeOnClient(client -> MovingLeaves.INSTANCE.field.springs().stream()
+                    .map(spring -> spring.at.z)
+                    .toList())) {
+                nearest = Math.min(nearest, z);
+                farthest = Math.max(farthest, z);
+            }
+        }
+        check(nearest < 1.5 && farthest > 3.5, "the arrow shook leaves from " + nearest + " to " + farthest);
+        run("kill @e[type=arrow]");
+        waitUntilBack();
     }
 
     private static final String STAND = "{Invisible:1b,NoGravity:1b}";
