@@ -3,26 +3,21 @@ package com.payangar.softleaves.foliage;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class FoliageDragTest {
-    private static final double SPRINT = 0.28;
-    private static final double TERMINAL_VELOCITY = 3.92;
-
     @Test
-    void brakesHarderWithSpeed() {
-        assertTrue(drag(1.0, false, false, 1.0) > drag(SPRINT, false, false, 1.0));
-    }
-
-    @Test
-    void neverStopsAFallDead() {
-        assertEquals(0.70, drag(TERMINAL_VELOCITY, false, false, 1.0), 1.0E-9);
-        assertEquals(0.90, drag(TERMINAL_VELOCITY, true, false, 1.0), 1.0E-9);
+    void whatOnlyReachesFoliageAtTheEndIsBarelyBraked() {
+        double whole = drag(1.0, false, false, 1.0);
+        double quarter = drag(0.25, false, false, 1.0);
+        assertTrue(quarter > 0.0 && quarter < whole / 2.0);
+        assertEquals(1.0 - whole, Math.pow(1.0 - quarter, 4.0), 1.0E-9);
     }
 
     @Test
     void brakesHarderWhenBuried() {
-        assertEquals(1.8 * drag(SPRINT, false, false, 1.0), drag(SPRINT, true, false, 1.0), 1.0E-9);
+        assertEquals(1.8 * drag(1.0, false, false, 1.0), drag(1.0, true, false, 1.0), 1.0E-9);
     }
 
     @Test
@@ -32,15 +27,26 @@ class FoliageDragTest {
 
     @Test
     void noResistanceNoDrag() {
-        assertEquals(0.0, drag(TERMINAL_VELOCITY, true, false, 0.0));
+        assertEquals(0.0, drag(1.0, true, false, 0.0));
     }
 
     @Test
     void theHighestResistanceStillLetsThrough() {
-        assertEquals(0.95, drag(TERMINAL_VELOCITY, true, false, 3.0), 1.0E-9);
+        assertEquals(0.95, drag(1.0, true, false, 3.0), 1.0E-9);
     }
 
-    private static double drag(double speed, boolean buried, boolean diving, double resistance) {
-        return FoliageDrag.of(speed, buried, diving, resistance);
+    @Test
+    void aJumpRisesAsInTheOpen() {
+        assertEquals(new Vec3(0.05, 0.42, -0.05), FoliageDrag.brake(new Vec3(0.1, 0.42, -0.1), 0.5));
+    }
+
+    @Test
+    void whatIsFasterThanAJumpIsBraked() {
+        assertEquals(0.42 + 0.29, FoliageDrag.brake(new Vec3(0.0, 1.0, 0.0), 0.5).y, 1.0E-9);
+        assertEquals(-0.5, FoliageDrag.brake(new Vec3(0.0, -1.0, 0.0), 0.5).y, 1.0E-9);
+    }
+
+    private static double drag(double share, boolean buried, boolean diving, double resistance) {
+        return FoliageDrag.of(share, buried, diving, resistance);
     }
 }
