@@ -16,8 +16,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The leaves a body tears off foliage as it moves, by its size and its speed. They come off the faces
- * open to the air, where the body goes through them or brushes against them, and leave the way it
- * goes: off the face where it enters, carried along where it comes out. Nothing flies inside a bush.
+ * open to the air, where the body goes through them or brushes against them, and keep to its
+ * way: back along it where it enters, on with it where it comes out. Nothing flies inside a bush.
  */
 public final class FoliageShedding {
     /** How far from a body a face is still shaken. */
@@ -180,25 +180,28 @@ public final class FoliageShedding {
                 Mth.lerp(random.nextDouble(), contact.minZ, contact.maxZ));
     }
 
-    /** The way the body goes, never back inside, and off the face, spread around. */
+    /** Back along the way of the body where it enters, on with it where it comes out: never inside. */
     private static Vec3 launch(Direction side, Vec3 movement, boolean crossed, RandomSource random) {
         Vec3 out = side.getUnitVec3();
         double all = movement.length();
         double inwards = Math.min(0.0, movement.dot(out));
-        Vec3 forward = movement.subtract(out.scale(inwards));
-        // The straighter the body enters, the more leaves burst all around: none can follow it.
-        double follows = forward.length() / all;
-        double strength = crossed ? all : forward.length() * 0.5;
-        double speed = Math.min(MAX_LAUNCH, MIN_LAUNCH + strength * LAUNCH_PER_IMPACT) * (0.6 + 0.8 * random.nextDouble());
-        // Leaves only brushed leap aside, unless that would be back where the body comes from.
+        Vec3 along = movement.subtract(out.scale(inwards));
+        // Straight in, leaves burst all around; the more slanted the way, the closer they keep to it.
+        double slant = along.length() / all;
+        // Along a face, a body does not enter it: leaves leap aside and are carried along.
         double aside = crossed ? 0.0 : Math.max(0.0, 1.0 + 2.0 * inwards / all);
-        double off = Mth.lerp(aside, 0.4 - 0.25 * follows, 1.0);
-        double kept = crossed ? speed / all : Math.min(CARRIED, MAX_LAUNCH / all);
+        boolean enters = inwards < 0.0 && aside == 0.0;
+        double strength = crossed ? all : along.length() * 0.5;
+        double speed = Math.min(MAX_LAUNCH, MIN_LAUNCH + strength * LAUNCH_PER_IMPACT) * (0.6 + 0.8 * random.nextDouble());
+        Vec3 way = enters
+                ? movement.scale(-speed * Mth.lerp(slant, 0.4, 1.0) / all)
+                : along.scale(crossed ? speed / all : Math.min(CARRIED, MAX_LAUNCH / all))
+                        .add(out.scale(speed * Mth.lerp(aside, 0.4 - 0.25 * slant, 1.0)));
         Vec3 spread = new Vec3(random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5);
-        spread = spread.subtract(out.scale(spread.dot(out))).scale(speed * Mth.lerp(aside, 1.3 - follows, 1.4));
+        spread = spread.subtract(out.scale(spread.dot(out))).scale(speed * Mth.lerp(aside, 1.3 - slant, 1.4));
         // The air lifts light leaves a little off the sides.
         double lift = side.getAxis().isHorizontal() ? speed * 0.35 : 0.0;
-        return forward.scale(kept).add(out.scale(speed * off)).add(spread).add(0.0, lift, 0.0);
+        return way.add(spread).add(0.0, lift, 0.0);
     }
 
     private static int roundRandomly(RandomSource random, double value) {
