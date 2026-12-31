@@ -26,6 +26,9 @@ record FoliageView(
     private static final float GLOW = 2.0F;
     private static final float LIGHTENED = 0.6F;
 
+    /** Packs crush the dark tones of the image: without this, the heart of a tree is black in broad daylight. */
+    private static final float PACK_GLOW = 1.8F;
+
     /** The places repeat after so many blocks. */
     private static final double PLACES = 64.0;
 
@@ -98,7 +101,7 @@ record FoliageView(
         return heap * smoothstep(0.5F, 1.1F, away) * (1.0F - smoothstep(1.6F, 2.4F, away));
     }
 
-    /** How many times brighter leaves are at a point, by the brightness of their brightest channel. */
+    /** How many times brighter leaves are at a point for a pack, by the brightness of their brightest channel. */
     float lightened(Vector3f at, float brightness) {
         float lit = glow * (1.0F - smoothstep(0.8F, 2.4F, at.length()));
         if (lit <= 0.0F || brightness <= 0.0F) {
@@ -107,7 +110,10 @@ record FoliageView(
         float more = brightness * (1.0F + GLOW * (1.0F - brightness));
         float lightened =
                 Math.max(brightness, more / (float) Math.sqrt(1.0F + more * more / (LIGHTENED * LIGHTENED)));
-        return Mth.lerp(lit, 1.0F, lightened / brightness);
+        float shown = Mth.lerp(lit, brightness, lightened);
+        // Up to the farthest leaves of the heap, which fill most of the view.
+        float gain = Mth.lerp(glow * (1.0F - smoothstep(1.6F, 2.4F, at.length())), 1.0F, PACK_GLOW);
+        return Math.max(shown, Math.min(LIGHTENED, shown * gain)) / brightness;
     }
 
     private static float smoothstep(float from, float to, float value) {
