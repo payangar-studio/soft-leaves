@@ -38,14 +38,16 @@ camera to the player, 5 blocks wider on each side, and groups those that touch:
 each group is one foliage.
 
 1. The distance of a foliage is that of its closest block to the camera.
-2. The first one on the line of sight opens, from closed at 3 blocks to open at 1.
-   It takes at least 0.4 s, for the camera itself may jump.
-3. The others stay closed, and close again when another comes before them.
+2. The one the camera is in opens, over 0.4 s, for the camera itself may jump. It
+   closes once the camera is 0.25 block out: right at the edge, it would blink.
+3. The others stay closed. Their leaves leave the mesh from 3.7 blocks, soon
+   enough for a camera that turns fast, with nothing to see.
 4. The shader opens a cone, from 0.8 block wide at the camera to 2.6 around the
    middle of the body, thinner and thinner towards the axis.
 
 | Ruled out | Why |
 |---|---|
+| Opening foliage as the camera comes close, from 3 blocks | The player asked for whole leaves until the camera is really in them |
 | Opening every foliage on the line of sight | A bush far behind the first one opened for no visible reason |
 | Making leaves transparent | They must be sorted, and shader packs treat them as glass |
 | Moving the camera closer | Vanilla's way, which the mod removed on purpose: leaves stop nothing |
@@ -58,8 +60,7 @@ drawn: it would be a cube around the eyes. `BEFORE_BLOCK_OUTLINE` on Fabric,
 
 ## Tests
 
-- Unit tests on the groups: two trees whose leaves touch open together; the
-  second one on the line stays closed; a foliage half crossed closes as the next
-  one opens; no opening goes faster than its 0.4 s.
+- Unit tests on the groups: two trees whose leaves touch open together; another on the line stays
+  closed; closed however close the camera is, steady at its edge; no opening goes faster than its 0.4 s.
 - A screenshot test, on Fabric: the player seen through the foliage before the
   camera, and the heap with the head in a bush.

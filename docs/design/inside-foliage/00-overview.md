@@ -27,12 +27,10 @@ camera in third person.
 
 ### In third person
 
-- The foliage between the camera and the player opens as the camera comes
-  within 3 blocks of it, and is open at 1 block: its leaves vanish pixel by
-  pixel, fewer and fewer towards the body.
-- Leaves that touch are one foliage. **Only the first one before the camera
-  opens**: a bush behind it, even around the player, stays closed until the
-  camera reaches it.
+- **Foliage opens before the player only while the camera is in it**: its leaves
+  vanish pixel by pixel, fewer and fewer towards the body.
+- However close the camera is, foliage it is not in stays whole, even when it
+  hides the player. Leaves that touch are one foliage.
 
 ### Around
 
