@@ -19,6 +19,9 @@ public final class FoliageShade {
 
     private static final float HEART_LIGHT = 0.45F;
 
+    /** Wider or taller than this, in blocks, a body is not hidden in foliage: no need to read all it covers. */
+    private static final double GIANT = 8.0;
+
     private FoliageShade() {}
 
     /** The light of an entity, dimmed by the leaves around it. */
@@ -42,7 +45,11 @@ public final class FoliageShade {
         return (int) ((light & 0xFFFF) * left) | (int) ((light >>> 16) * left) << 16;
     }
 
-    private static float coverOf(FoliageSearch foliage, AABB box) {
+    /** How much of a body is in leaves, from 0 to 1. */
+    static float coverOf(FoliageSearch foliage, AABB box) {
+        if (Math.max(box.getYsize(), Math.max(box.getXsize(), box.getZsize())) > GIANT) {
+            return 0.0F;
+        }
         double covered = 0.0;
         for (BlockPos pos : BlockPos.betweenClosed(box)) {
             if (foliage.isLeaves(pos)) {

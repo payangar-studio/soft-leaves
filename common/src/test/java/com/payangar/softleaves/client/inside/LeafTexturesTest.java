@@ -56,6 +56,18 @@ class LeafTexturesTest {
     }
 
     @Test
+    void theFramesOfAnAnimatedBlockMayBeSideBySide() {
+        try (NativeImage block = new NativeImage(32, 16, true);
+                // A flower: the first pixel of the last row of the block.
+                NativeImage sheet = row(0xFFF000FF)) {
+            block.setPixel(0, 15, PINK);
+            try (NativeImage painted = LeafTextures.paintLeaves(sheet, block)) {
+                assertEquals(PINK, painted.getPixel(0, 0));
+            }
+        }
+    }
+
+    @Test
     void onlyTheTreesOfTheGameHaveTheirOwnShapes() {
         assertEquals("cherry", LeafTextures.treeOf(Identifier.withDefaultNamespace("block/cherry_leaves")));
         assertEquals("oak", LeafTextures.treeOf(Identifier.fromNamespaceAndPath("other", "block/cherry_leaves")));

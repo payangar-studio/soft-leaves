@@ -54,7 +54,7 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
     private void theViewIsAHeapOfLeaves() {
         BlockPos head = BlockPos.containing(0.5, 100.6, 0.5);
         check(
-                context.computeOnClient(client -> MovingLeaves.INSTANCE.isDrawn(head)
+                context.computeOnClient(client -> MovingLeaves.INSTANCE.isOutOfMesh(head)
                         && EyesInFoliage.INSTANCE.heap() > 0.9F),
                 "no heap around the eyes");
         setting(false);
@@ -62,7 +62,7 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
         // Until the last brick, foliage stays in the mesh with a shader pack.
         context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> true));
         settle();
-        check(context.computeOnClient(client -> !MovingLeaves.INSTANCE.isDrawn(head)), "leaves stay out of the mesh");
+        check(context.computeOnClient(client -> !MovingLeaves.INSTANCE.isOutOfMesh(head)), "leaves stay out of the mesh");
         BufferedImage faces = Shots.take(context, "inside_shader_pack");
         check(Shots.differences(SHADE, heap, faces) > area(heap) / 4, "the heap looks as the faces");
         context.runOnClient(client -> MovingLeaves.INSTANCE.setShaderPackInUse(() -> false));

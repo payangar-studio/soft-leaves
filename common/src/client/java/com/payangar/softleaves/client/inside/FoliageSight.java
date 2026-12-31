@@ -45,6 +45,9 @@ public final class FoliageSight {
 
     private static final double FAR_SLACK = 0.8;
 
+    /** Farther than this from the body, in blocks, the camera has yet to follow it through a teleport. */
+    private static final double FARTHEST = 16.0;
+
     private static final int UNSEEN = Integer.MAX_VALUE;
 
     /** The number of the foliage each block is in. */
@@ -70,6 +73,10 @@ public final class FoliageSight {
 
     /** Finds each foliage around the line from the camera to the body, each tick. */
     public void find(FoliageSearch search, Vec3 eyes, Vec3 body) {
+        if (eyes.distanceTo(body) > FARTHEST) {
+            clear();
+            return;
+        }
         Long2IntOpenHashMap found = new Long2IntOpenHashMap();
         found.defaultReturnValue(-1);
         for (BlockPos pos : BlockPos.betweenClosed(

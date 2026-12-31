@@ -55,7 +55,7 @@ public final class MovingLeaves {
     private static final double EYES_NEAR = 1.0;
 
     /** Farther than this in a tick, in blocks, the eyes are elsewhere. */
-    private static final double EYES_JUMP = 1.0;
+    private static final double EYES_JUMP = FoliageMovers.MAX_SPEED;
 
     /** The longest frame the springs are simulated over, in seconds. */
     private static final float MAX_FRAME = 0.1F;
@@ -104,10 +104,10 @@ public final class MovingLeaves {
         return mesh && leaves.isHidden(pos.asLong());
     }
 
-    /** Whether the block is drawn here, and not by the mesh. */
-    public boolean isDrawn(BlockPos pos) {
+    /** Whether the block is drawn here only: around the eyes, as a heap of leaves. */
+    public boolean isOutOfMesh(BlockPos pos) {
         LeavesOutOfMesh.Block block = leaves.blocks().get(pos.asLong());
-        return block != null && block.isDrawn();
+        return block != null && block.isOut();
     }
 
     /** A section shows a new mesh. May come from a worker: read before the next frame is drawn. */

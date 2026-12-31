@@ -77,6 +77,17 @@ class FoliageSightTest {
         assertEquals(1.0F, opening(1), 0.01F);
     }
 
+    /** The camera follows the body a frame after it: until then, everything in between would be read. */
+    @Test
+    void nothingOpensOnTheWayOfATeleport() {
+        look(LeavesLevel.search(pos -> isAt(pos, 1, 1)), EYES, 1.0F);
+        FoliageSearch elsewhere = LeavesLevel.search(pos -> {
+            throw new AssertionError("reads " + pos);
+        });
+        sight.find(elsewhere, EYES, EYES.add(1000.0, 0.0, 1000.0));
+        assertEquals(0.0F, opening(1));
+    }
+
     /** Follows the camera by ticks of 0.05 s, with three frames each. */
     private void look(FoliageSearch foliage, Vec3 eyes, float seconds) {
         Vec3 body = eyes.add(AHEAD);

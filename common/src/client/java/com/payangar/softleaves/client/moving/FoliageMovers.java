@@ -37,7 +37,7 @@ final class FoliageMovers {
     private static final double FULL_WIDTH = 0.6;
 
     /** Faster, in blocks per tick, a movement is a teleport. */
-    private static final double MAX_SPEED = 4.0;
+    static final double MAX_SPEED = 4.0;
 
     /** A body pushes in full once this deep in a block. */
     private static final double FULL_DEPTH = 0.25;

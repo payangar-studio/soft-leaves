@@ -44,7 +44,7 @@ public final class FoliageInterior {
         BlockPos pos = BlockPos.containing(eyes);
         BlockState state = level.getBlockState(pos);
         // Out of the mesh, the block turns into a heap of leaves around the eyes.
-        if (!(state.getBlock() instanceof LeavesBlock) || MovingLeaves.INSTANCE.isDrawn(pos)) {
+        if (!(state.getBlock() instanceof LeavesBlock) || MovingLeaves.INSTANCE.isOutOfMesh(pos)) {
             return;
         }
         Set<Direction> faces = visibleFaces(level, state, pos);

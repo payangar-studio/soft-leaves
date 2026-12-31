@@ -183,6 +183,8 @@ final class LeafTextures {
 
     /** A pixel by its column + 16 * its row: a resource pack may have larger textures, or animated ones. */
     private static int pixelOf(NativeImage block, int place) {
-        return block.getPixel(place % 16 * block.getWidth() / 16, place / 16 * block.getWidth() / 16);
+        // The frames of an animation may be one above the other, or side by side.
+        int size = Math.min(block.getWidth(), block.getHeight());
+        return block.getPixel(place % 16 * size / 16, place / 16 * size / 16);
     }
 }
