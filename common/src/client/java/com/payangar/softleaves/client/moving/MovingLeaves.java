@@ -258,7 +258,7 @@ public final class MovingLeaves {
                 : (float) (FoliageMovers.speedOf(minecraft.player).length() * FoliageMovers.TICKS_PER_SECOND);
         eyes.advance(new FoliageSearch(level), camera, speed, seconds);
         if (body != null) {
-            sight.advance(camera, body, seconds);
+            sight.advance(camera, seconds);
         }
         if (leaves.blocks().isEmpty()) {
             return;

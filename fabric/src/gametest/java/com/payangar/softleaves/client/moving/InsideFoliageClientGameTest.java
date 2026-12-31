@@ -109,9 +109,14 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
         context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         settle();
         BufferedImage open = Shots.take(context, "third_person_open_air");
-        // The camera is 4 blocks behind the player: a hedge between them, and one behind the player.
+        // The camera is 4 blocks behind the player, right outside a hedge that hides them.
+        run("fill -3 99 -3 3 103 -2 oak_leaves[persistent=true]");
+        settle();
+        float outside = opening(new BlockPos(0, 100, -2));
+        check(outside == 0.0F, "the hedge opens by " + outside + " before the camera is in");
+        // In a hedge between them, and another one behind the player.
         run(
-                "fill -3 99 -3 3 103 -2 oak_leaves[persistent=true]",
+                "fill -3 99 -5 3 103 -4 oak_leaves[persistent=true]",
                 "fill -3 99 4 3 103 5 oak_leaves[persistent=true]");
         settle();
         float before = opening(new BlockPos(0, 100, -2));

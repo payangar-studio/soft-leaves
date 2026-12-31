@@ -14,17 +14,15 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * In third person, how far each foliage opens before the body. Leaves that touch are one foliage: it opens
- * as the camera comes close to any of them. Only the first one on the line of sight does: the body may be
- * hidden in another one behind it, which stays closed.
+ * while the camera is in any of them. The others stay closed, however close the camera is, even when they
+ * hide the body.
  */
 public final class FoliageSight {
-    /** A foliage starts to open this far from the camera, in blocks, and is open at the second distance. */
-    private static final float FROM = 3.0F;
+    /** Once open, a foliage stays so until the camera is this far out of it, in blocks: it would blink. */
+    private static final float OUT = 0.25F;
 
-    private static final float TO = 1.0F;
-
-    /** Its leaves leave the mesh this much sooner: building it again takes a few frames. */
-    private static final double SOONER = 0.7;
+    /** Its leaves leave the mesh when the camera is this close: building it again takes a few frames. */
+    private static final double CLOSE = 1.5;
 
     /** At least this long from closed to open: the camera itself may jump. */
     private static final float SECONDS = 0.4F;
@@ -36,9 +34,6 @@ public final class FoliageSight {
     private static final double WIDTH = 0.8;
 
     private static final double WIDENING = 1.8;
-
-    /** A block this much out of the cone is still on the line of sight. */
-    private static final double HALF_BLOCK = 0.5;
 
     /** The leaves this far out of the cone leave the mesh, and more once it has to be built again anyway. */
     private static final double SLACK = 0.1;
@@ -59,16 +54,14 @@ public final class FoliageSight {
     /** From the camera to each foliage. */
     private float[] distances = new float[0];
 
-    /** The same, by its leaves on the line of sight only. */
-    private float[] onSight = new float[0];
-
-    private float closestOnSight;
+    /** Whether the camera is in it, or barely out. */
+    private boolean[] entered = new boolean[0];
 
     public void clear() {
         foliages = new Long2IntOpenHashMap();
         openings = new Long2FloatOpenHashMap();
         distances = new float[0];
-        onSight = new float[0];
+        entered = new boolean[0];
     }
 
     /** Finds each foliage around the line from the camera to the body, each tick. */
@@ -99,11 +92,17 @@ public final class FoliageSight {
                 keepOpenings(number(start, count++, found), opened);
             }
         }
+        boolean[] stillEntered = new boolean[count];
+        for (Long2IntMap.Entry entry : foliages.long2IntEntrySet()) {
+            if (entered[entry.getIntValue()] && found.containsKey(entry.getLongKey())) {
+                stillEntered[found.get(entry.getLongKey())] = true;
+            }
+        }
         foliages = found;
         openings = opened;
         distances = new float[count];
-        onSight = new float[count];
-        measure(eyes, body);
+        entered = stillEntered;
+        measure(eyes);
     }
 
     /** Gives its number to a block and to all the leaves it touches, one after the other. */
@@ -138,50 +137,31 @@ public final class FoliageSight {
         }
     }
 
-    private void measure(Vec3 eyes, Vec3 body) {
+    private void measure(Vec3 eyes) {
         Arrays.fill(distances, Float.MAX_VALUE);
-        Arrays.fill(onSight, Float.MAX_VALUE);
-        closestOnSight = Float.MAX_VALUE;
-        Vec3 sight = body.subtract(eyes);
-        double far = sight.length();
-        Vec3 ahead = sight.normalize();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (Long2IntMap.Entry entry : foliages.long2IntEntrySet()) {
             int foliage = entry.getIntValue();
             float distance = (float) Math.sqrt(FoliageSearch.squaredDistance(at.set(entry.getLongKey()), eyes));
             distances[foliage] = Math.min(distances[foliage], distance);
-            Vec3 center = Vec3.atCenterOf(at).subtract(eyes);
-            double along = center.dot(ahead);
-            // Not behind the camera: halfway out of a foliage, the next one is the first.
-            if (along > 0.0
-                    && along < far
-                    && center.subtract(ahead.scale(along)).length()
-                            < WIDTH + HALF_BLOCK + WIDENING * along / far) {
-                onSight[foliage] = Math.min(onSight[foliage], distance);
-                closestOnSight = Math.min(closestOnSight, distance);
-            }
+        }
+        for (int foliage = 0; foliage < distances.length; foliage++) {
+            entered[foliage] = distances[foliage] <= (entered[foliage] ? OUT : 0.0F);
         }
     }
 
     /** Follows the camera for a frame. */
-    public void advance(Vec3 eyes, Vec3 body, float seconds) {
+    public void advance(Vec3 eyes, float seconds) {
         if (foliages.isEmpty()) {
             return;
         }
-        measure(eyes, body);
+        measure(eyes);
         float most = seconds / SECONDS;
         for (Long2IntMap.Entry entry : foliages.long2IntEntrySet()) {
-            int foliage = entry.getIntValue();
-            float wanted =
-                    isBehind(foliage) ? 0.0F : Mth.clamp((FROM - distances[foliage]) / (FROM - TO), 0.0F, 1.0F);
+            float wanted = entered[entry.getIntValue()] ? 1.0F : 0.0F;
             float opening = openings.get(entry.getLongKey());
             openings.put(entry.getLongKey(), Mth.clamp(wanted, opening - most, opening + most));
         }
-    }
-
-    /** Whether another foliage comes first on the line of sight. */
-    private boolean isBehind(int foliage) {
-        return onSight[foliage] < Float.MAX_VALUE && onSight[foliage] > closestOnSight;
     }
 
     /** From 0 to 1: how much the leaves of this block vanish where they hide the body. */
@@ -198,8 +178,7 @@ public final class FoliageSight {
         Vec3 sight = body.subtract(eyes);
         double squared = sight.lengthSqr();
         for (long packed : foliages.keySet()) {
-            boolean mayOpen =
-                    openings.get(packed) > 0.0F || distances[foliages.get(packed)] < FROM + SOONER + slack;
+            boolean mayOpen = openings.get(packed) > 0.0F || distances[foliages.get(packed)] < CLOSE + slack;
             if (!mayOpen) {
                 continue;
             }
