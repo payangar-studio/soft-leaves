@@ -27,6 +27,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.util.PngInfo;
 import net.minecraft.world.level.block.LeavesBlock;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -41,6 +43,9 @@ public final class ThinnedLeaves implements SpriteSource {
 
     /** From nothing left of the leaves to all of them: the first and the last take no copy. */
     static final int STEPS = 16;
+
+    /** Beyond so many pixels across, 15 copies would take more room than the atlas has. */
+    private static final int WIDEST = 128;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CommonEntrypoint.MOD_ID);
 
@@ -74,6 +79,7 @@ public final class ThinnedLeaves implements SpriteSource {
         for (Identifier texture : found) {
             resources
                     .getResource(TEXTURE_ID_CONVERTER.idToFile(texture))
+                    .filter(ThinnedLeaves::hasRoomForCopies)
                     .ifPresent(resource -> addCopies(texture, resource, output));
         }
         textures = Set.copyOf(found);
@@ -143,6 +149,15 @@ public final class ThinnedLeaves implements SpriteSource {
         }
     }
 
+    static boolean hasRoomForCopies(Resource texture) {
+        try (InputStream file = texture.open()) {
+            return PngInfo.fromStream(file).width() <= WIDEST;
+        } catch (IOException e) {
+            // The game tells about it when it loads the texture itself.
+            return false;
+        }
+    }
+
     private static void addCopies(Identifier texture, Resource resource, Output output) {
         for (int step = 1; step < STEPS; step++) {
             int left = step;
@@ -155,7 +170,8 @@ public final class ThinnedLeaves implements SpriteSource {
         return id("thinned/" + step + "/" + texture.getNamespace() + "/" + texture.getPath());
     }
 
-    private static @Nullable SpriteContents thin(Identifier name, Resource resource, int step) {
+    /** Null for a texture that the game refuses too: an exception would fail the whole load. */
+    static @Nullable SpriteContents thin(Identifier name, Resource resource, int step) {
         try (InputStream file = resource.open()) {
             Optional<AnimationMetadataSection> animation = resource.metadata().getSection(AnimationMetadataSection.TYPE);
             Optional<TextureMetadataSection> texture = resource.metadata().getSection(TextureMetadataSection.TYPE);
@@ -163,6 +179,11 @@ public final class ThinnedLeaves implements SpriteSource {
             FrameSize frame = animation
                     .map(frames -> frames.calculateFrameSize(image.getWidth(), image.getHeight()))
                     .orElseGet(() -> new FrameSize(image.getWidth(), image.getHeight()));
+            if (!Mth.isMultipleOf(image.getWidth(), frame.width())
+                    || !Mth.isMultipleOf(image.getHeight(), frame.height())) {
+                image.close();
+                return null;
+            }
             for (int y = 0; y < image.getHeight(); y++) {
                 for (int x = 0; x < image.getWidth(); x++) {
                     if (!isLeft(x % frame.width(), y % frame.height(), step)) {
@@ -171,7 +192,7 @@ public final class ThinnedLeaves implements SpriteSource {
                 }
             }
             return new SpriteContents(name, frame, image, animation, List.of(), texture);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             LOGGER.warn("Cannot thin {} out", name, e);
             return null;
         }
