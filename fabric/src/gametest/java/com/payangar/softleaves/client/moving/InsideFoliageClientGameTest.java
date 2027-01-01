@@ -11,18 +11,21 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.CameraType;
 import net.minecraft.core.BlockPos;
 
-/** The head in a tree: a heap of leaves around the eyes, and leaves of that tree at the edges of the screen. */
+/** The head in a tree: whole leaves around the eyes, and leaves of that tree at the edges of the screen. */
 public class InsideFoliageClientGameTest implements FabricClientGameTest {
     private static final int SHADE = 8;
 
     /** Of the screen, which leaves never cover. */
     private static final double CLEAR = 0.4;
 
-    /** How many pixels may change between two screenshots of a heap that comes to rest: far fewer than a leaf covers. */
+    /** How many pixels may change between two screenshots of leaves that come to rest: far fewer than a leaf covers. */
     private static final int AT_REST = 10;
 
     /** How many pixels may differ between leaves in the mesh and out of it: Sodium rounds its vertices. */
     private static final int FEW = 200;
+
+    /** From the eyes of a standing player to leaves two blocks above the ground. */
+    private static final float UNDER = 0.38F;
 
     private ClientGameTestContext context;
     private TestSingleplayerContext world;
@@ -46,7 +49,7 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
 
             fill("oak_leaves");
             check(lightOfThePlayer() < lit, "the player is not in the shade of the tree");
-            theViewIsAHeapOfLeaves();
+            theLeavesAroundTheEyesOpen();
             BufferedImage oak = leavesHoldToTheEdges("oak");
             fill("cherry_leaves");
             BufferedImage cherry = leavesHoldToTheEdges("cherry");
@@ -60,12 +63,12 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
         }
     }
 
-    private void theViewIsAHeapOfLeaves() {
+    private void theLeavesAroundTheEyesOpen() {
         BlockPos head = BlockPos.containing(0.5, 100.6, 0.5);
         check(
                 context.computeOnClient(client -> MovingLeaves.INSTANCE.isOutOfMesh(head)
-                        && EyesInFoliage.INSTANCE.heap() > 0.9F),
-                "no heap around the eyes");
+                        && EyesInFoliage.INSTANCE.entered() > 0.9F),
+                "no leaves open around the eyes");
     }
 
     private BufferedImage leavesHoldToTheEdges(String tree) {
@@ -160,15 +163,15 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
                 "tp @p 0.5 99 0.5 0 -90");
         settle();
         Shots.take(context, "under_leaves");
-        float heap = context.computeOnClient(client -> EyesInFoliage.INSTANCE.heap());
+        float whole = context.computeOnClient(client -> EyesInFoliage.INSTANCE.wholeFrom(false));
         float glow = context.computeOnClient(client -> EyesInFoliage.INSTANCE.glow());
         context.runOnClient(client -> {
             ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, true);
             client.gui.hud.toggle();
         });
         check(
-                changed <= FEW && heap == 0.0F && glow == 0.0F,
-                changed + " pixels change across a gap; under leaves, heap " + heap + " and glow " + glow);
+                changed <= FEW && whole < UNDER && glow == 0.0F,
+                changed + " pixels change across a gap; under leaves, whole from " + whole + " and glow " + glow);
     }
 
     private float opening(BlockPos pos) {

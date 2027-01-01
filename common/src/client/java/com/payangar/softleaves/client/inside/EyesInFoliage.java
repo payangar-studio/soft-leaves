@@ -41,7 +41,7 @@ public final class EyesInFoliage {
     private static final float LEAST = 0.004F;
 
     /** Farther from the eyes than this, the middle of a block and all of its leaves look as from outside. */
-    private static final double AROUND = 3.3;
+    private static final double AROUND = 2.9;
 
     /** So do the blocks with this much open air between them and the eyes, in blocks. */
     private static final float GAP = 1.0F;
@@ -98,24 +98,19 @@ public final class EyesInFoliage {
         return parting;
     }
 
-    /** From 0 to 1, how much the leaves around the eyes light up: vanilla never shows the heart, almost black. */
+    /** From 0 to 1, how much the leaves right around the eyes light up. Farther away, the heart stays dark. */
     public float glow() {
         return lit;
     }
 
-    /** From 0 to 1, how much of the heap shows, which replaces the faces around the eyes. */
-    public float heap() {
-        return isFirstPerson() ? entered : 0.0F;
-    }
-
     /** The faces of the blocks closer to the eyes than this vanish, in blocks. */
     public float goneWithin(boolean thirdPerson) {
-        return Mth.lerp(entered, GONE_AT, thirdPerson ? 0.4F : 0.8F);
+        return Mth.lerp(entered, GONE_AT, thirdPerson ? 0.4F : 0.3F);
     }
 
     /** The faces of the blocks farther from the eyes than this are whole: those a player passes under always are. */
     public float wholeFrom(boolean thirdPerson) {
-        return Mth.lerp(entered, WHOLE_AT, thirdPerson ? 2.4F : 1.7F + 0.6F * parting);
+        return Mth.lerp(entered, WHOLE_AT, thirdPerson ? 2.4F : 0.9F);
     }
 
     /** From 0, as from outside, to 1: how far a block opens around the eyes, as it belongs to the same foliage. */

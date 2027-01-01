@@ -56,7 +56,7 @@ public final class MovingLeaves {
     private static final int RELEASE_TICKS = 20;
 
     /** The leaves this close to the eyes, in blocks, leave the mesh: beyond all that {@link EyesInFoliage} changes. */
-    private static final double EYES_REACH = 2.6;
+    private static final double EYES_REACH = 2.2;
 
     /** They do when foliage is this close to the eyes, to be out of it before the eyes are in. */
     private static final double EYES_NEAR = 1.0;
@@ -118,7 +118,7 @@ public final class MovingLeaves {
         return mesh && leaves.isHidden(pos.asLong());
     }
 
-    /** Whether the block is drawn here only: around the eyes, as a heap of leaves. */
+    /** Whether the block is drawn here only. */
     public boolean isOutOfMesh(BlockPos pos) {
         LeavesOutOfMesh.Block block = leaves.blocks().get(pos.asLong());
         return block != null && block.isOut();
@@ -283,7 +283,6 @@ public final class MovingLeaves {
                 field,
                 camera,
                 eyes.glow(),
-                eyes.heap(),
                 thirdPerson ? body.subtract(camera).toVector3f() : null,
                 eyes.goneWithin(thirdPerson),
                 eyes.wholeFrom(thirdPerson));
@@ -299,9 +298,6 @@ public final class MovingLeaves {
                         pack.drawMoved(leavesQuads, pos, opening);
                     } else {
                         pack.drawStill(leavesQuads, pos);
-                    }
-                    if (!opaque && opening > 0.0F && eyes.heap() > 0.0F) {
-                        new PackLeaves(builder, view, true, true).drawHeap(leavesQuads, pos, opening);
                     }
                 }));
     }
@@ -426,10 +422,6 @@ public final class MovingLeaves {
             } else {
                 leavesQuads.drawStill(builder, pos, camera);
             }
-        }
-        // Its planes have holes, whatever the graphics options do to the faces.
-        if (!opaque && opening > 0.0F && eyes.heap() > 0.0F) {
-            leavesQuads.drawHeap(builder, pos, camera, opening);
         }
     }
 

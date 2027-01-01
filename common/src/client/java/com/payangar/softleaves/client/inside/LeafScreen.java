@@ -88,7 +88,7 @@ public final class LeafScreen {
             return;
         }
         float light = 0.35F + 0.65F * minecraft.level.getMaxLocalRawBrightness(pos) / 15.0F;
-        int color = ARGB.scaleRGB(tint, light * Mth.lerp(eyes.deep(), 0.9F, 0.45F));
+        int color = ARGB.scaleRGB(tint, light * Mth.lerp(Math.min(1.0F, 2.0F * eyes.deep()), 0.9F, 0.3F));
         image = (image + seconds * (BREATH + RUSTLE * eyes.parting())) % IMAGES;
         drawVignette(graphics, ARGB.color(Math.round(255.0F * eyes.entered()), color));
         drawBrushing(graphics, camera, color);

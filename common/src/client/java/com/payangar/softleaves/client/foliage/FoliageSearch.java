@@ -125,26 +125,6 @@ public record FoliageSearch(BlockGetter level) {
         return air;
     }
 
-    /**
-     * Whether the closest corner to a point, among those of the halves of the blocks, is closed in: no open air
-     * touches it.
-     *
-     * @param pos the block the point is given from
-     */
-    public boolean isClosedIn(BlockPos pos, float x, float y, float z) {
-        int halfX = Math.round(2.0F * x);
-        int halfY = Math.round(2.0F * y);
-        int halfZ = Math.round(2.0F * z);
-        for (BlockPos touched : BlockPos.betweenClosed(
-                pos.offset(Math.floorDiv(halfX - 1, 2), Math.floorDiv(halfY - 1, 2), Math.floorDiv(halfZ - 1, 2)),
-                pos.offset(Math.floorDiv(halfX, 2), Math.floorDiv(halfY, 2), Math.floorDiv(halfZ, 2)))) {
-            if (isOpenAir(touched)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private static Iterable<BlockPos> around(BlockPos center, int reach) {
         return BlockPos.betweenClosed(center.offset(-reach, -reach, -reach), center.offset(reach, reach, reach));
     }

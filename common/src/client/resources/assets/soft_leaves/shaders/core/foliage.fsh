@@ -16,9 +16,8 @@ layout(location = 1) in float cylindricalVertexDistance;
 layout(location = 2) in vec4 vertexColor;
 layout(location = 3) in vec2 texCoord0;
 layout(location = 4) in vec3 fromEyes;
-layout(location = 5) flat in vec4 fading;
+layout(location = 5) flat in vec2 fading;
 layout(location = 6) flat in vec4 sight;
-layout(location = 7) flat in float shown;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -36,15 +35,13 @@ float leftBeforeBody() {
 }
 
 float leftAroundEyes() {
-    float away = length(fromEyes);
-    float left = fading.y > 0.0 ? smoothstep(fading.x, fading.y, away) : 1.0;
-    return fading.w > 0.0 ? left * (1.0 - smoothstep(fading.z, fading.w, away)) : left;
+    return fading.y > 0.0 ? smoothstep(fading.x, fading.y, length(fromEyes)) : 1.0;
 }
 
 void main() {
     vec2 pixel = floor(texCoord0 * vec2(textureSize(Sampler0, 0)));
     float order = fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453);
-    if (order >= shown * leftAroundEyes() * leftBeforeBody()) {
+    if (order >= leftAroundEyes() * leftBeforeBody()) {
         discard;
     }
     vec2 texel = 1.0 / vec2(textureSize(Sampler0, 0));

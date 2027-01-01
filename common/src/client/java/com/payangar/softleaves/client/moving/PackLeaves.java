@@ -13,10 +13,8 @@ import org.jspecify.annotations.Nullable;
  * that has the closest number of pixels.
  */
 final class PackLeaves {
-    /** How many times a quarter of a face, and a plane of the heap, are cut each way as they thin out. */
-    private static final int FACE_CUTS = 2;
-
-    private static final int HEAP_CUTS = 4;
+    /** How many times a quarter of a face is cut each way as it thins out. */
+    private static final int CUTS = 2;
 
     /** Position, texture, colour and light, all of which blend from corner to corner. */
     private static final int X = 0;
@@ -40,7 +38,7 @@ final class PackLeaves {
     private final Vector3f at = new Vector3f();
     private final float[][] corners = new float[4][SIZE];
     private final float[] blended = new float[SIZE];
-    private final int[] steps = new int[HEAP_CUTS * HEAP_CUTS];
+    private final int[] steps = new int[CUTS * CUTS];
 
     PackLeaves(VertexConsumer builder, FoliageView view, boolean whole, boolean thinned) {
         this.builder = builder;
@@ -65,10 +63,10 @@ final class PackLeaves {
         place(pos);
         for (int quad = 0; quad < vertices.quads(); quad++) {
             read(vertices, quad);
-            for (int i = 0; i < 4; i++) {
-                move(corners[i], opening, false, quads.closedIn()[quad * 4 + i]);
+            for (float[] corner : corners) {
+                move(corner, opening);
             }
-            thinOut(quads.copies()[quad / 4], FACE_CUTS, false, opening);
+            thinOut(quads.copies()[quad / 4], opening);
         }
     }
 
@@ -78,22 +76,10 @@ final class PackLeaves {
         place(pos);
         for (int quad = 0; quad < vertices.quads(); quad++) {
             read(vertices, quad);
-            for (int i = 0; i < 4; i++) {
-                move(corners[i], opening, false, quads.closedIn()[quad * 4 + i]);
+            for (float[] corner : corners) {
+                move(corner, opening);
             }
             emit(null, ThinnedLeaves.STEPS, 0.0F, 0.0F, 1.0F);
-        }
-    }
-
-    void drawHeap(LeavesQuads quads, BlockPos pos, float opening) {
-        LeavesQuads.Vertices vertices = quads.heap();
-        place(pos);
-        for (int quad = 0; quad < vertices.quads(); quad++) {
-            read(vertices, quad);
-            for (float[] corner : corners) {
-                move(corner, opening, true, false);
-            }
-            thinOut(quads.heapCopies(), HEAP_CUTS, true, opening);
         }
     }
 
@@ -125,13 +111,9 @@ final class PackLeaves {
         }
     }
 
-    private void move(float[] corner, float opening, boolean heap, boolean closedIn) {
+    private void move(float[] corner, float opening) {
         at.set(corner[X], corner[X + 1], corner[X + 2]);
-        if (heap) {
-            view.push(at);
-        } else {
-            view.moveFace(at, opening, closedIn);
-        }
+        view.push(at);
         corner[X] = at.x;
         corner[X + 1] = at.y;
         corner[X + 2] = at.z;
@@ -148,13 +130,13 @@ final class PackLeaves {
         }
     }
 
-    private void thinOut(ThinnedLeaves.@Nullable Copies copies, int cuts, boolean heap, float opening) {
+    private void thinOut(ThinnedLeaves.@Nullable Copies copies, float opening) {
         int least = ThinnedLeaves.STEPS;
         int most = 0;
-        for (int i = 0; i < cuts * cuts; i++) {
-            blend((i % cuts + 0.5F) / cuts, (i / cuts + 0.5F) / cuts);
+        for (int i = 0; i < CUTS * CUTS; i++) {
+            blend((i % CUTS + 0.5F) / CUTS, (i / CUTS + 0.5F) / CUTS);
             at.set(blended[X], blended[X + 1], blended[X + 2]);
-            float left = heap ? view.leftOfHeap(at, opening) : view.leftOfFace(at, opening);
+            float left = view.leftOfFace(at, opening);
             // Without copies, all or nothing.
             steps[i] = copies == null
                     ? Math.round(left) * ThinnedLeaves.STEPS
@@ -166,8 +148,8 @@ final class PackLeaves {
             emit(copies, least, 0.0F, 0.0F, 1.0F);
             return;
         }
-        for (int i = 0; i < cuts * cuts; i++) {
-            emit(copies, steps[i], (float) (i % cuts) / cuts, (float) (i / cuts) / cuts, 1.0F / cuts);
+        for (int i = 0; i < CUTS * CUTS; i++) {
+            emit(copies, steps[i], (float) (i % CUTS) / CUTS, (float) (i / CUTS) / CUTS, 1.0F / CUTS);
         }
     }
 
