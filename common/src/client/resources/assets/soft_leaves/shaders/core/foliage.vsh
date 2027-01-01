@@ -44,14 +44,30 @@ const float LIMIT = 0.5;
 const float GLOW = 2.0;
 const float LIGHTENED = 0.6;
 
+// A float, put back together from the four bytes of a texel.
+float fetchFloat(int column, int line) {
+    ivec4 bytes = ivec4(round(texelFetch(Springs, ivec2(column, line), 0) * 255.0));
+    return intBitsToFloat(bytes.x | bytes.y << 8 | bytes.z << 16 | bytes.w << 24);
+}
+
+// Four floats of a line.
+vec4 fetchSprings(int column, int line) {
+    int first = column * 4;
+    return vec4(
+            fetchFloat(first, line),
+            fetchFloat(first + 1, line),
+            fetchFloat(first + 2, line),
+            fetchFloat(first + 3, line));
+}
+
 // The formula of FoliageField.displacement.
 vec3 displacement(vec3 pos) {
     vec3 sum = vec3(0.0);
-    int count = int(texelFetch(Springs, ivec2(0, 0), 0).x);
+    int count = int(fetchSprings(0, 0).x);
     for (int i = 1; i <= count; i++) {
-        vec4 atHeight = texelFetch(Springs, ivec2(0, i), 0);
-        vec4 leanOpen = texelFetch(Springs, ivec2(1, i), 0);
-        float radius = texelFetch(Springs, ivec2(2, i), 0).x;
+        vec4 atHeight = fetchSprings(0, i);
+        vec4 leanOpen = fetchSprings(1, i);
+        float radius = fetchSprings(2, i).x;
         vec3 push = pos - atHeight.xyz;
         push.y -= clamp(push.y, 0.0, atHeight.w);
         float squared = dot(push, push);
@@ -66,7 +82,7 @@ vec3 displacement(vec3 pos) {
 
 // The faces around the eyes, crumpled: each corner has its own offset, shared by the faces it joins.
 vec3 crumple(vec3 pos, float heap) {
-    vec3 eyes = texelFetch(Springs, ivec2(1, 0), 0).xyz;
+    vec3 eyes = fetchSprings(1, 0).xyz;
     vec3 corner = mod(round((pos + eyes) * 2.0), 128.0);
     vec3 offset = fract(sin(vec3(
             dot(corner, vec3(12.9898, 78.233, 37.719)),
@@ -91,15 +107,15 @@ void main() {
     shown = 1.0;
     // A still block must coincide with the one of the mesh.
     if (kind != STILL) {
-        vec4 view = texelFetch(Springs, ivec2(0, 0), 0);
+        vec4 view = fetchSprings(0, 0);
         if (kind == HEAP) {
             fading = vec4(0.5, 1.1, 1.6, 2.4);
             shown = view.z;
         } else {
             float opening = float(kind - CLOSED) / OPENINGS;
             // In third person, only the foliage that opens clears the camera.
-            fading.xy = texelFetch(Springs, ivec2(3, 0), 0).xy * (view.w > 0.0 ? opening : 1.0);
-            sight = vec4(texelFetch(Springs, ivec2(2, 0), 0).xyz, opening);
+            fading.xy = fetchSprings(3, 0).xy * (view.w > 0.0 ? opening : 1.0);
+            sight = vec4(fetchSprings(2, 0).xyz, opening);
             pos += crumple(pos, view.z);
         }
         pos += displacement(pos);
