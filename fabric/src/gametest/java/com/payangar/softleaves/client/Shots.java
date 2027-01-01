@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.DeltaTracker;
 
 /** Screenshots, and how much they differ. */
 public final class Shots {
@@ -13,12 +14,17 @@ public final class Shots {
     public static BufferedImage take(ClientGameTestContext context, String name) {
         // Leaves fall off the trees now and then.
         context.runOnClient(client -> client.particleEngine.clearParticles());
-        Path path = context.takeScreenshot(name);
         try {
-            return ImageIO.read(path.toFile());
+            return ImageIO.read(save(context, name).toFile());
         } catch (IOException e) {
             throw new AssertionError(e);
         }
+    }
+
+    /** The test API draws the frame without the update that comes first in the game, which Sodium needs. */
+    public static Path save(ClientGameTestContext context, String name) {
+        context.runOnClient(client -> client.gameRenderer.update(DeltaTracker.ONE, true));
+        return context.takeScreenshot(name);
     }
 
     /** How many pixels are off by more than {@code shade} on a channel. */

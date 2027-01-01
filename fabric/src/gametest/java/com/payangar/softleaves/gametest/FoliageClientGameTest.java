@@ -1,6 +1,7 @@
 package com.payangar.softleaves.gametest;
 
 import com.payangar.softleaves.CommonEntrypoint;
+import com.payangar.softleaves.client.Shots;
 import com.payangar.softleaves.client.particle.TornLeafParticle;
 import com.payangar.softleaves.foliage.TornLeaf;
 import java.lang.reflect.Field;
@@ -42,7 +43,7 @@ public class FoliageClientGameTest implements FabricClientGameTest {
             check(
                     context.computeOnClient(client -> CommonEntrypoint.NETWORK.receivedConfig().synced()),
                     "the server did not send its settings");
-            context.takeScreenshot("in_foliage");
+            Shots.save(context, "in_foliage");
 
             leavesFlyInTheColourOfTheirBlock(context, world);
             aLeafFallsBackFromACeiling(context, world);
