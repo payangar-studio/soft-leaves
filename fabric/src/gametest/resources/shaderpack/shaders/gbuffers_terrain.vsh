@@ -32,4 +32,6 @@ void main() {
     astray = distance(fract((gbufferModelViewInverse * middle).xyz + cameraPosition), vec3(0.5));
     // Or it is the middle of another block.
     astray = max(astray, length(at_midBlock.xyz / 64.0) - 1.0);
+    // Leaves give no light.
+    astray = max(astray, abs(at_midBlock.w));
 }
