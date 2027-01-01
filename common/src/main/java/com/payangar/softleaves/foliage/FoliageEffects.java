@@ -27,8 +27,14 @@ final class FoliageEffects {
         if (speed <= MIN_SPEED) {
             return;
         }
-        rustle(level, entity.getRandom(), state.getSoundType(), pos, speed, entering);
+        rustle(level, entity.getRandom(), soundOf(state), pos, speed, entering);
         shedLeaves(level, entity, movement);
+    }
+
+    /** Most leaves have the sounds of grass: their rustle would pass for footsteps. */
+    private static SoundType soundOf(BlockState leaves) {
+        SoundType own = leaves.getSoundType();
+        return own == SoundType.GRASS ? SoundType.CHERRY_LEAVES : own;
     }
 
     private static void rustle(
