@@ -347,9 +347,9 @@ public final class MovingLeaves {
                 BlockPos pos = BlockPos.of(packed);
                 shaderPacks.beginBlock(builder, level.getBlockState(pos), pos.subtract(origin));
                 drawing.draw(leavesQuads, pos, block.isOut());
+                shaderPacks.endBlock(builder);
             }
         }
-        shaderPacks.endBlock(builder);
     }
 
     private void readDisplayedMeshes() {

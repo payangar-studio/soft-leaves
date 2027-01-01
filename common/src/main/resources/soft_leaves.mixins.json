@@ -13,6 +13,7 @@
   ],
   "client": [
     "client.AbstractClientPlayerMixin",
+    "client.BufferBuilderAccessor",
     "client.CompiledSectionMeshMixin",
     "client.EntityRendererMixin",
     "client.LevelRendererAccessor",
