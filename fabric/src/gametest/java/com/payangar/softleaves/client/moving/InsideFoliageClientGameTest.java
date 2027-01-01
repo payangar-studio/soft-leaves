@@ -143,7 +143,11 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
                 "effect give @p night_vision infinite 0 true",
                 "fill -4 99 2 4 105 5 oak_leaves[persistent=true]",
                 "tp @p 0.5 99 1.1 0 0");
-        context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, false));
+        context.runOnClient(client -> {
+            ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, false);
+            // The hand and the vignette follow the shade of the leaves behind.
+            client.gui.hud.toggle();
+        });
         settle();
         BufferedImage alone = Shots.take(context, "gap_alone");
         run("fill -4 99 -4 4 105 0 oak_leaves[persistent=true]");
@@ -158,7 +162,10 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
         Shots.take(context, "under_leaves");
         float heap = context.computeOnClient(client -> EyesInFoliage.INSTANCE.heap());
         float glow = context.computeOnClient(client -> EyesInFoliage.INSTANCE.glow());
-        context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, true));
+        context.runOnClient(client -> {
+            ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, true);
+            client.gui.hud.toggle();
+        });
         check(
                 changed <= FEW && heap == 0.0F && glow == 0.0F,
                 changed + " pixels change across a gap; under leaves, heap " + heap + " and glow " + glow);
