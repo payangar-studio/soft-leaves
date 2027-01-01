@@ -21,7 +21,9 @@ down, is heard, and tears leaves off.
   keeps the whole fall damage. Otherwise the canopy absorbs the fall distance
   as it brakes.
 - **It is heard**: rustling, more often and louder with speed; the sound of a
-  broken leaves block when something crashes in at 0.5 block per tick or more.
+  broken leaves block when something crashes in at 0.5 block per tick or more. Leaves that have
+  the sounds of grass, such as oak, get those of cherry leaves: they would pass
+  for footsteps. The others keep theirs.
 - **Leaves come off** where the body crosses or brushes a face open to the
   air, as many as its size and its speed call for. They keep to the way of
   the body, however slanted: back along it where it enters, on with it where it comes
