@@ -3,12 +3,14 @@ package com.payangar.softleaves.gametest;
 import com.mojang.authlib.GameProfile;
 import com.payangar.softleaves.foliage.FoliageShedding;
 import com.payangar.softleaves.foliage.FoliageShedding.Leaf;
+import com.payangar.softleaves.foliage.TornLeaf;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
@@ -18,7 +20,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -128,7 +134,13 @@ public class FoliageServerGameTest {
         BlockPos middle = helper.absolutePos(new BlockPos(1, 2, 1));
         Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 2.0, 1.5));
         List<String> heard = new ArrayList<>();
-        ServerPlayer listener = listenerAt(helper, middle, heard);
+        ServerPlayer listener = playerAt(helper, Vec3.atBottomCenterOf(middle).add(3.0, 2.0, 0.0), packet -> {
+            if (packet instanceof ClientboundSoundPacket sound
+                    && sound.getSource() == SoundSource.BLOCKS
+                    && middle.distToCenterSqr(sound.getX(), sound.getY(), sound.getZ()) < 9.0) {
+                heard.add(sound.getSound().value().location().getPath());
+            }
+        });
         helper.onEachTick(() -> pig.setDeltaMovement(0.0, pig.getY() > middle.getY() ? -0.4 : 0.4, 0.0));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(heard.size() >= 5, "only " + heard + " heard"))
@@ -140,8 +152,8 @@ public class FoliageServerGameTest {
                 .thenSucceed();
     }
 
-    /** A player whose client is this test: the sounds of the blocks around it go to the list. */
-    private static ServerPlayer listenerAt(GameTestHelper helper, BlockPos pos, List<String> heard) {
+    /** A player whose client is this test. */
+    private static ServerPlayer playerAt(GameTestHelper helper, Vec3 pos, Consumer<Packet<?>> received) {
         MinecraftServer server = helper.getLevel().getServer();
         CommonListenerCookie cookie =
                 CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "listener"), false);
@@ -151,15 +163,11 @@ public class FoliageServerGameTest {
         new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setNoGravity(true);
-        player.snapTo(pos.getX() + 3.5, pos.getY() + 2.0, pos.getZ() + 0.5);
+        player.snapTo(pos);
         player.connection = new ServerGamePacketListenerImpl(server, connection, player, cookie) {
             @Override
             public void send(Packet<?> packet) {
-                if (packet instanceof ClientboundSoundPacket sound
-                        && sound.getSource() == SoundSource.BLOCKS
-                        && pos.distToCenterSqr(sound.getX(), sound.getY(), sound.getZ()) < 9.0) {
-                    heard.add(sound.getSound().value().location().getPath());
-                }
+                received.accept(packet);
             }
         };
         return player;
@@ -223,6 +231,51 @@ public class FoliageServerGameTest {
                 shedOften(helper, FoliageShedding.tearingBodyOf(player), fall).isEmpty(),
                 "leaves came off before the player went in");
         helper.succeed();
+    }
+
+    /** The network may bring two movements of a player in one tick of the server, then none in the next. */
+    @GameTest
+    public void aPlayerShedsLeavesHoweverLateTheirMovementsCome(GameTestHelper helper) {
+        // Only their top is open where the player falls.
+        for (BlockPos pos : BlockPos.betweenClosed(2, 2, 2, 4, 3, 4)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        Vec3 top = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 4, 3)));
+        List<Packet<?>> leaves = new ArrayList<>();
+        ServerPlayer player = playerAt(helper, top.add(0.0, 0.3, 0.0), packet -> {
+            if (packet instanceof ClientboundLevelParticlesPacket particles
+                    && particles.getParticle().getType() == TornLeaf.TYPE) {
+                leaves.add(packet);
+            }
+        });
+        player.setGameMode(GameType.SURVIVAL);
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        tick(player);
+        helper.assertTrue(leaves.isEmpty(), "leaves came off before the player went in");
+
+        moveTo(player, top.add(0.0, -0.1, 0.0));
+        moveTo(player, top.add(0.0, -0.5, 0.0));
+        tick(player);
+        int shed = leaves.size();
+        tick(player);
+        int shedAgain = leaves.size() - shed;
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.assertTrue(shed > 0, "no leaf came off as two movements came at once");
+        helper.assertTrue(shedAgain == 0, "leaves came off again as no movement came");
+        helper.succeed();
+    }
+
+    /** A tick of the client of a player. */
+    private static void moveTo(ServerPlayer player, Vec3 pos) {
+        player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Pos(pos, false, false));
+        player.connection.handleClientTickEnd(ServerboundClientTickEndPacket.INSTANCE);
+    }
+
+    /** A tick of the server for a player. */
+    private static void tick(ServerPlayer player) {
+        player.setOldPosAndRot();
+        player.tickCount++;
+        player.connection.tick();
     }
 
     /** With no face open to the air, leaves have nowhere to fly. */
