@@ -1,5 +1,6 @@
 package com.payangar.softleaves.foliage;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.server.level.ServerLevel;
@@ -9,6 +10,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** What others hear and see of an entity moving through foliage, sent by the server. */
@@ -21,14 +23,21 @@ final class FoliageEffects {
 
     private FoliageEffects() {}
 
+    /** @param steps the movements the entity made this tick, in order */
     static void play(
-            ServerLevel level, Entity entity, BlockState state, BlockPos pos, Vec3 movement, boolean entering) {
-        double speed = movement.length();
+            ServerLevel level, Entity entity, BlockState state, BlockPos pos, List<Vec3> steps, boolean entering) {
+        double speed = steps.stream().mapToDouble(Vec3::length).max().orElse(0.0);
         if (speed <= MIN_SPEED) {
             return;
         }
         rustle(level, entity.getRandom(), soundOf(state), pos, speed, entering);
-        shedLeaves(level, entity, movement);
+        AABB body = FoliageShedding.tearingBodyOf(entity);
+        for (Vec3 step : steps.reversed()) {
+            if (step.length() > MIN_SPEED) {
+                shedLeaves(level, body, step, entity.getRandom());
+            }
+            body = body.move(step.reverse());
+        }
     }
 
     /** Most leaves have the sounds of grass: their rustle would pass for footsteps. */
@@ -54,9 +63,8 @@ final class FoliageEffects {
         level.playSound(null, pos, event, SoundSource.BLOCKS, (float) volume, pitch);
     }
 
-    private static void shedLeaves(ServerLevel level, Entity entity, Vec3 movement) {
-        for (FoliageShedding.Leaf leaf :
-                FoliageShedding.shed(level, FoliageShedding.tearingBodyOf(entity), movement, entity.getRandom())) {
+    private static void shedLeaves(ServerLevel level, AABB body, Vec3 movement, RandomSource random) {
+        for (FoliageShedding.Leaf leaf : FoliageShedding.shed(level, body, movement, random)) {
             Vec3 at = leaf.position();
             Vec3 velocity = leaf.velocity();
             // A count of 0 sends one particle with this velocity.
