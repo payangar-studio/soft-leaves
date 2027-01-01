@@ -24,10 +24,17 @@ public final class EyesInFoliage {
 
     private static final float WHOLE_AT = 0.35F;
 
+    /** The leaves of the edges of the screen are all there this deep, in blocks: as soon as the head goes in. */
+    private static final float FRAMED_DEPTH = 0.15F;
+
     /** How long each takes to follow the eyes, in seconds. */
     private static final float ENTRY_SECONDS = 0.12F;
 
     private static final float DEPTH_SECONDS = 0.35F;
+    /** They come faster than they go: the other way around, they would trail behind on the way through a tree. */
+    private static final float FRAMING_SECONDS = 0.04F;
+
+    private static final float UNFRAMING_SECONDS = 0.15F;
     private static final float LIT_SECONDS = 0.08F;
     private static final float PARTING_SECONDS = 0.15F;
 
@@ -47,6 +54,7 @@ public final class EyesInFoliage {
     private static final float GAP = 1.0F;
 
     private float entered;
+    private float framed;
     private float deep;
     private float lit;
     private float momentum;
@@ -56,6 +64,7 @@ public final class EyesInFoliage {
 
     public void clear() {
         entered = 0.0F;
+        framed = 0.0F;
         deep = 0.0F;
         lit = 0.0F;
         momentum = 0.0F;
@@ -72,6 +81,8 @@ public final class EyesInFoliage {
         float in = Mth.smoothstep(Math.min(1.0F, depth / ENTRY_DEPTH));
         float behind = (WHOLE_AT - (float) foliage.distanceTo(eyes, WHOLE_AT)) / (WHOLE_AT - GONE_AT);
         entered = follow(entered, in, seconds, ENTRY_SECONDS);
+        float frame = Mth.smoothstep(Math.min(1.0F, depth / FRAMED_DEPTH));
+        framed = follow(framed, frame, seconds, frame > framed ? FRAMING_SECONDS : UNFRAMING_SECONDS);
         deep = follow(deep, Math.min(1.0F, depth / FoliageShade.DARK_DEPTH), seconds, DEPTH_SECONDS);
         lit = follow(lit, Mth.smoothstep(Math.min(1.0F, behind)), seconds, LIT_SECONDS);
         momentum = Math.max(speed, momentum * (float) Math.exp(-seconds / MOMENTUM_SECONDS));
@@ -86,6 +97,11 @@ public final class EyesInFoliage {
     /** From 0, out of foliage, to 1, closed around the eyes. */
     public float entered() {
         return entered;
+    }
+
+    /** From 0 to 1, how much of the leaves of the edges of the screen shows. */
+    public float framed() {
+        return framed;
     }
 
     /** From 0, at the edge of foliage, to 1, far from open air. */

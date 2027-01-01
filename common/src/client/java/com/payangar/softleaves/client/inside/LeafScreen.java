@@ -78,7 +78,7 @@ public final class LeafScreen {
         if (!shown) {
             brushing.clear();
         }
-        if (eyes.entered() == 0.0F && brushing.isEmpty()) {
+        if (eyes.framed() == 0.0F && brushing.isEmpty()) {
             return;
         }
         darken(graphics, eyes.entered() * eyes.deep());
@@ -90,7 +90,7 @@ public final class LeafScreen {
         float light = 0.35F + 0.65F * minecraft.level.getMaxLocalRawBrightness(pos) / 15.0F;
         int color = ARGB.scaleRGB(tint, light * Mth.lerp(Math.min(1.0F, 2.0F * eyes.deep()), 0.9F, 0.3F));
         image = (image + seconds * (BREATH + RUSTLE * eyes.parting())) % IMAGES;
-        drawVignette(graphics, ARGB.color(Math.round(255.0F * eyes.entered()), color));
+        drawVignette(graphics, ARGB.color(Math.round(255.0F * eyes.framed()), color));
         drawBrushing(graphics, camera, color);
     }
 
