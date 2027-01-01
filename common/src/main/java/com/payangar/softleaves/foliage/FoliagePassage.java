@@ -110,20 +110,23 @@ public final class FoliagePassage {
         boolean buried = entity instanceof LivingEntity
                 && isFoliage(level, entity.blockPosition())
                 && isFoliage(level, BlockPos.containing(entity.getEyePosition()));
-        double drag = FoliageDrag.of(
-                shareInFoliage(entity, level, movement),
-                buried,
-                diving,
-                CommonEntrypoint.resistance(level.isClientSide()));
+        double share = shareInFoliage(entity, level, movement);
+        double resistance = CommonEntrypoint.resistance(level.isClientSide());
+        double whole = FoliageDrag.of(FoliageDrag.WHOLE, share, buried, diving, resistance);
 
         Vec3 velocity = entity.getDeltaMovement();
         // Only a body jumps: whatever is thrown is slowed along its way.
         entity.setDeltaMovement(
-                entity instanceof LivingEntity ? FoliageDrag.brake(velocity, drag) : velocity.scale(1.0 - drag));
+                entity instanceof LivingEntity
+                        ? FoliageDrag.brake(
+                                velocity,
+                                FoliageDrag.of(FoliageDrag.WAY, share, buried, diving, resistance),
+                                FoliageDrag.of(FoliageDrag.FALL, share, buried, diving, resistance))
+                        : velocity.scale(1.0 - whole));
         // The momentum foliage absorbs softens the landing. A dive cuts through instead of resting
         // on the leaves: it keeps its whole fall distance.
         if (falling && !diving && entity.fallDistance > 0.0) {
-            entity.fallDistance *= 1.0 - drag;
+            entity.fallDistance *= 1.0 - whole;
         }
     }
 
