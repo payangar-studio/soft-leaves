@@ -68,6 +68,51 @@ public class FoliageServerGameTest {
                 .thenSucceed();
     }
 
+    /** Deep foliage lets a body down at a few blocks per second, and a dive through far faster. */
+    @GameTest(maxTicks = 200)
+    public void deepFoliageLetsAFallThrough(GameTestHelper helper) {
+        for (int x : new int[] {1, 5}) {
+            helper.setBlock(x, 0, 1, Blocks.STONE);
+            for (int y = 1; y <= 7; y++) {
+                helper.setBlock(new BlockPos(x, y, 1), LEAVES);
+            }
+        }
+        Pig falling = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(1.5, 6.0, 1.5));
+        Pig diving = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.5, 6.0, 1.5));
+        diving.setShiftKeyDown(true);
+        long start = helper.getTick();
+        long[] landed = new long[2];
+        helper.onEachTick(() -> {
+            landed[0] = landed[0] == 0 && falling.onGround() ? helper.getTick() - start : landed[0];
+            landed[1] = landed[1] == 0 && diving.onGround() ? helper.getTick() - start : landed[1];
+        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(landed[0] > 0 && landed[1] > 0, "a pig has not landed"))
+                .thenExecute(() -> {
+                    String ticks = landed[0] + " ticks falling, " + landed[1] + " diving";
+                    helper.assertTrue(landed[0] >= 25 && landed[0] <= 50, ticks);
+                    helper.assertTrue(landed[1] * 2 <= landed[0], ticks);
+                })
+                .thenSucceed();
+    }
+
+    /** Three blocks of leaves take the harm out of a fall of ten, though they let it through. */
+    @GameTest(maxTicks = 100)
+    public void aCanopySoftensALanding(GameTestHelper helper) {
+        helper.setBlock(1, 0, 1, Blocks.STONE);
+        for (int y = 1; y <= 3; y++) {
+            helper.setBlock(new BlockPos(1, y, 1), LEAVES);
+        }
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(1.5, 4.5, 1.5));
+        pig.fallDistance = 10.0;
+        pig.setDeltaMovement(0.0, -1.2, 0.0);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(pig.onGround(), "the pig has not landed"))
+                .thenExecute(() -> helper.assertTrue(
+                        pig.getHealth() == pig.getMaxHealth(), "hurt: " + pig.getHealth() + " left"))
+                .thenSucceed();
+    }
+
     /** A mob whose only way is through a hedge takes it. */
     @GameTest(maxTicks = 200)
     public void mobsPathThroughLeaves(GameTestHelper helper) {
