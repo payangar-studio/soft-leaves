@@ -10,7 +10,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** What others hear and see of an entity moving through foliage, sent by the server. */
@@ -31,13 +30,7 @@ final class FoliageEffects {
             return;
         }
         rustle(level, entity.getRandom(), soundOf(state), pos, speed, entering);
-        AABB body = FoliageShedding.tearingBodyOf(entity);
-        for (Vec3 step : steps.reversed()) {
-            if (step.length() > MIN_SPEED) {
-                shedLeaves(level, body, step, entity.getRandom());
-            }
-            body = body.move(step.reverse());
-        }
+        shedLeaves(level, entity, steps);
     }
 
     /** Most leaves have the sounds of grass: their rustle would pass for footsteps. */
@@ -63,8 +56,9 @@ final class FoliageEffects {
         level.playSound(null, pos, event, SoundSource.BLOCKS, (float) volume, pitch);
     }
 
-    private static void shedLeaves(ServerLevel level, AABB body, Vec3 movement, RandomSource random) {
-        for (FoliageShedding.Leaf leaf : FoliageShedding.shed(level, body, movement, random)) {
+    private static void shedLeaves(ServerLevel level, Entity entity, List<Vec3> steps) {
+        for (FoliageShedding.Leaf leaf :
+                FoliageShedding.shed(level, FoliageShedding.tearingBodyOf(entity), steps, entity.getRandom())) {
             Vec3 at = leaf.position();
             Vec3 velocity = leaf.velocity();
             // A count of 0 sends one particle with this velocity.
