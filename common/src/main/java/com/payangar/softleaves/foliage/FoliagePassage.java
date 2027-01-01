@@ -1,6 +1,9 @@
 package com.payangar.softleaves.foliage;
 
 import com.payangar.softleaves.CommonEntrypoint;
+import com.payangar.softleaves.mixin.EntityMovementAccessor;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -21,23 +24,32 @@ public final class FoliagePassage {
 
     private int lastTick = Integer.MIN_VALUE;
 
-    /** Applies the foliage at {@code pos} to {@code entity}, once per tick however many blocks it touches. */
-    public void tick(Entity entity, BlockState state, Level level, BlockPos pos) {
+    /**
+     * Applies the foliage at {@code pos} to {@code entity}, once per tick however many blocks it touches.
+     *
+     * @param recorded what the game recorded of its movements this tick
+     */
+    public void tick(
+            Entity entity, List<EntityMovementAccessor> recorded, BlockState state, Level level, BlockPos pos) {
         if (entity.tickCount == lastTick) {
             return;
         }
         Vec3 movement = movementOf(entity);
-        double speed = movement.length();
-        if (speed < MIN_SPEED) {
+        boolean moves = movement.length() >= MIN_SPEED;
+        boolean told = entity.isClientAuthoritative();
+        List<Vec3> steps = told ? toldSteps(entity, recorded) : List.of(movement);
+        if (!moves && (!told || steps.isEmpty())) {
             return;
         }
         // An air gap between two layers of a canopy counts as a new entry.
         boolean entering = entity.tickCount != lastTick + 1;
         lastTick = entity.tickCount;
 
-        brake(entity, level, movement);
+        if (moves) {
+            brake(entity, level, movement);
+        }
         if (level instanceof ServerLevel serverLevel) {
-            FoliageEffects.play(serverLevel, entity, state, pos, movement, entering);
+            FoliageEffects.play(serverLevel, entity, state, pos, steps, entering);
         }
     }
 
@@ -49,6 +61,22 @@ public final class FoliagePassage {
         return entity.isClientAuthoritative()
                 ? entity.getKnownMovement()
                 : entity.position().subtract(entity.oldPosition());
+    }
+
+    /**
+     * The movements a client told since the last tick: none, or several, as the network brings them. The
+     * known movement is only the last one, and stays until the next.
+     */
+    private static List<Vec3> toldSteps(Entity entity, List<EntityMovementAccessor> recorded) {
+        List<Vec3> steps = new ArrayList<>();
+        for (EntityMovementAccessor step : recorded) {
+            // From there on, the server goes on by itself.
+            if (step.softleaves$getFrom().equals(entity.oldPosition())) {
+                break;
+            }
+            steps.add(step.softleaves$getTo().subtract(step.softleaves$getFrom()));
+        }
+        return steps;
     }
 
     private static void brake(Entity entity, Level level, Vec3 movement) {
