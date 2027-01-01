@@ -1,6 +1,6 @@
 package com.payangar.softleaves.mixin.client;
 
-import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuSampler;
 import net.minecraft.client.renderer.LevelRenderer;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;

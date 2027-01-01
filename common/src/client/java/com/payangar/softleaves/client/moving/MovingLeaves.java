@@ -1,10 +1,7 @@
 package com.payangar.softleaves.client.moving;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.commands.RenderPass;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
 import com.payangar.softleaves.client.foliage.FoliageSearch;
@@ -14,8 +11,6 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.client.Minecraft;
@@ -24,7 +19,6 @@ import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
-import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
@@ -332,22 +326,10 @@ public final class MovingLeaves {
                 pack.drawStill(leavesQuads, pos);
             }
         });
-        shadowBuffer.requestIndexCount(draw);
         shadowBuffer.upload();
         StagedVertexBuffer.ExecuteInfo info = shadowBuffer.getExecuteInfo(draw);
         if (info != null) {
-            PreparedRenderType prepared = renderType.prepare();
-            RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-            try (RenderPass pass = RenderSystem.getDevice()
-                    .createCommandEncoder()
-                    .createRenderPass(
-                            () -> "Soft Leaves shadows",
-                            target.getColorTextureView(),
-                            Optional.empty(),
-                            target.getDepthTextureView(),
-                            OptionalDouble.empty())) {
-                prepared.drawFromBuffer(info, pass);
-            }
+            renderType.prepare().drawFromBuffer(info);
         }
         shadowBuffer.endFrame();
     }

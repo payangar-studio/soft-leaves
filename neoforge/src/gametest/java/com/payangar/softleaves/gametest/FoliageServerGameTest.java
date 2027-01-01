@@ -12,7 +12,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -97,7 +96,6 @@ public final class FoliageServerGameTest {
                             // closed by barriers right above.
                             new TestData<>(
                                     environment,
-                                    Level.OVERWORLD,
                                     Identifier.withDefaultNamespace("empty"),
                                     100,
                                     0,

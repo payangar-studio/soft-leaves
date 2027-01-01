@@ -13,11 +13,14 @@
   ],
   "client": [
     "client.AbstractClientPlayerMixin",
+    "client.CompiledSectionMeshMixin",
     "client.EntityRendererMixin",
     "client.LevelRendererAccessor",
-    "client.LevelRendererMixin",
     "client.ParticleEngineAccessor",
-    "client.ParticleResourcesAccessor"
+    "client.ParticleResourcesAccessor",
+    "client.SectionCompilerResultsMixin",
+    "client.SectionOcclusionGraphMixin",
+    "client.SodiumSectionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

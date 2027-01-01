@@ -1,14 +1,13 @@
 package com.payangar.softleaves.client.moving;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.pipeline.BindGroupLayout;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.inside.EyesInFoliage;
 import com.payangar.softleaves.mixin.client.LevelRendererAccessor;
@@ -112,7 +111,7 @@ public final class FoliagePipeline {
     private static RenderPipeline.Builder pipeline(RenderPipeline.Snippet block, String name) {
         return RenderPipeline.builder(block)
                 .withBindGroupLayout(BindGroupLayout.builder()
-                        .withUniform(SPRINGS, UniformType.COMBINED_IMAGE_SAMPLER)
+                        .withSampler(SPRINGS)
                         .build())
                 .withLocation(id("pipeline/" + name))
                 .withVertexShader(id("core/foliage"))

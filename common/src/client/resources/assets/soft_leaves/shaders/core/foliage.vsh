@@ -1,17 +1,16 @@
 #version 330
-#extension GL_ARB_separate_shader_objects : require
 
 // Vanilla's core/block, with the displacement of the springs, and what leaves look like from inside.
 
-#include <minecraft:fog.glsl>
-#include <minecraft:dynamictransforms.glsl>
-#include <minecraft:projection.glsl>
-#include <minecraft:sample_lightmap.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
+#moj_import <minecraft:sample_lightmap.glsl>
 
-layout(location = 0) in vec3 Position;
-layout(location = 1) in vec4 Color;
-layout(location = 2) in vec2 UV0;
-layout(location = 3) in ivec2 UV2;
+in vec3 Position;
+in vec4 Color;
+in vec2 UV0;
+in ivec2 UV2;
 
 uniform sampler2D Sampler2;
 
@@ -23,16 +22,16 @@ uniform sampler2D Sampler2;
 // 3: the distances from the eyes where the faces of the blocks are gone, and whole
 uniform sampler2D Springs;
 
-layout(location = 0) out float sphericalVertexDistance;
-layout(location = 1) out float cylindricalVertexDistance;
-layout(location = 2) out vec4 vertexColor;
-layout(location = 3) out vec2 texCoord0;
-layout(location = 4) out vec3 fromEyes;
+out float sphericalVertexDistance;
+out float cylindricalVertexDistance;
+out vec4 vertexColor;
+out vec2 texCoord0;
+out vec3 fromEyes;
 // The distances from the eyes the leaves appear between, then those they vanish between, 0 for none.
-layout(location = 5) flat out vec4 fading;
+flat out vec4 fading;
 // The body to keep in sight, and how far this foliage opens before it.
-layout(location = 6) flat out vec4 sight;
-layout(location = 7) flat out float shown;
+flat out vec4 sight;
+flat out float shown;
 
 // What the alpha of a vertex stands for: see LeavesQuads.
 const int STILL = 0;

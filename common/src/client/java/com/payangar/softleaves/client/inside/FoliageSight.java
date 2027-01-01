@@ -169,7 +169,7 @@ public final class FoliageSight {
 
     /** From 0 to 1: how much the leaves of this block vanish where they hide the body. */
     public float opening(long pos) {
-        return Mth.smoothstep(openings.get(pos));
+        return (float) Mth.smoothstep(openings.get(pos));
     }
 
     /**
