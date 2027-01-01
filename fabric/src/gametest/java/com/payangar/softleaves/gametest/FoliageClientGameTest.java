@@ -61,8 +61,7 @@ public class FoliageClientGameTest implements FabricClientGameTest {
         world.getServer().runCommand("execute at @p run fill ~-1 ~ ~-3 ~1 ~2 ~3 " + block + "[persistent=true]");
         world.getServer().runCommand("execute at @p run tp @p ~ ~3.5 ~");
         List<Integer> colours = new ArrayList<>();
-        // The fall, then the leaves, go through the network: they may be late.
-        for (int i = 0; i < 10 || colours.isEmpty() && i < 60; i++) {
+        for (int i = 0; i < 10; i++) {
             context.waitTick();
             colours.addAll(context.computeOnClient(client -> flyingLeaves(client.particleEngine).stream()
                     .map(FoliageClientGameTest::colourOf)
