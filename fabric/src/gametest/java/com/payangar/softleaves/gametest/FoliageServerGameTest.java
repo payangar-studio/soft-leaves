@@ -3,6 +3,7 @@ package com.payangar.softleaves.gametest;
 import com.mojang.authlib.GameProfile;
 import com.payangar.softleaves.foliage.FoliageShedding;
 import com.payangar.softleaves.foliage.FoliageShedding.Leaf;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -14,6 +15,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
@@ -96,6 +106,63 @@ public class FoliageServerGameTest {
                 .thenExecute(() -> pig.setDeltaMovement(0.0, 0.42, 0.0))
                 .thenWaitUntil(() -> helper.assertTrue(pig.getY() >= ground + 1.0, "the jump did not rise a block"))
                 .thenSucceed();
+    }
+
+    /** Oak leaves have the sounds of grass, which would pass for footsteps. */
+    @GameTest(maxTicks = 200)
+    public void leavesWithTheSoundsOfGrassRustleAsLeaves(GameTestHelper helper) {
+        movingThrough(helper, Blocks.OAK_LEAVES, "block.cherry_leaves.");
+    }
+
+    @GameTest(maxTicks = 200)
+    public void leavesWithTheirOwnSoundsKeepThem(GameTestHelper helper) {
+        movingThrough(helper, Blocks.AZALEA_LEAVES, "block.azalea_leaves.");
+    }
+
+    /** What a player next to a pig that stirs in leaves hears of them. */
+    private static void movingThrough(GameTestHelper helper, Block leaves, String expected) {
+        for (int y = 1; y <= 4; y++) {
+            helper.setBlock(
+                    new BlockPos(1, y, 1), leaves.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
+        }
+        BlockPos middle = helper.absolutePos(new BlockPos(1, 2, 1));
+        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 2.0, 1.5));
+        List<String> heard = new ArrayList<>();
+        ServerPlayer listener = listenerAt(helper, middle, heard);
+        helper.onEachTick(() -> pig.setDeltaMovement(0.0, pig.getY() > middle.getY() ? -0.4 : 0.4, 0.0));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(heard.size() >= 5, "only " + heard + " heard"))
+                .thenExecute(() -> {
+                    helper.getLevel().getServer().getPlayerList().remove(listener);
+                    helper.assertTrue(
+                            heard.stream().allMatch(sound -> sound.startsWith(expected)), "heard " + heard);
+                })
+                .thenSucceed();
+    }
+
+    /** A player whose client is this test: the sounds of the blocks around it go to the list. */
+    private static ServerPlayer listenerAt(GameTestHelper helper, BlockPos pos, List<String> heard) {
+        MinecraftServer server = helper.getLevel().getServer();
+        CommonListenerCookie cookie =
+                CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "listener"), false);
+        ServerPlayer player =
+                new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setNoGravity(true);
+        player.snapTo(pos.getX() + 3.5, pos.getY() + 2.0, pos.getZ() + 0.5);
+        player.connection = new ServerGamePacketListenerImpl(server, connection, player, cookie) {
+            @Override
+            public void send(Packet<?> packet) {
+                if (packet instanceof ClientboundSoundPacket sound
+                        && sound.getSource() == SoundSource.BLOCKS
+                        && pos.distToCenterSqr(sound.getX(), sound.getY(), sound.getZ()) < 9.0) {
+                    heard.add(sound.getSound().value().location().getPath());
+                }
+            }
+        };
+        return player;
     }
 
     /** Leaves torn off leave the bush, whatever the way the body goes through its faces. */
