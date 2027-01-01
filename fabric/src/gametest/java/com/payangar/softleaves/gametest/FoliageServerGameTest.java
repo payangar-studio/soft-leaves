@@ -244,7 +244,7 @@ public class FoliageServerGameTest {
         List<Packet<?>> leaves = new ArrayList<>();
         ServerPlayer player = playerAt(helper, top.add(0.0, 0.3, 0.0), packet -> {
             if (packet instanceof ClientboundLevelParticlesPacket particles
-                    && particles.getParticle().getType() == TornLeaf.TYPE) {
+                    && particles.particle().getType() == TornLeaf.TYPE) {
                 leaves.add(packet);
             }
         });
