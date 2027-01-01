@@ -24,6 +24,9 @@ public final class FoliagePassage {
 
     private int lastTick = Integer.MIN_VALUE;
 
+    /** Whether others have yet to hear it enter: the server may carry a player in before their movement comes. */
+    private boolean entering;
+
     /**
      * Applies the foliage at {@code pos} to {@code entity}, once per tick however many blocks it touches.
      *
@@ -36,20 +39,22 @@ public final class FoliagePassage {
         }
         Vec3 movement = movementOf(entity);
         boolean moves = movement.length() >= MIN_SPEED;
-        boolean told = entity.isClientAuthoritative();
+        // What carries a player tells no movement of theirs: the known one is all there is.
+        boolean told = entity.isClientAuthoritative() && !entity.isPassenger();
         List<Vec3> steps = told ? toldSteps(entity, recorded) : List.of(movement);
         if (!moves && (!told || steps.isEmpty())) {
             return;
         }
         // An air gap between two layers of a canopy counts as a new entry.
-        boolean entering = entity.tickCount != lastTick + 1;
+        entering |= entity.tickCount != lastTick + 1;
         lastTick = entity.tickCount;
 
         if (moves) {
             brake(entity, level, movement);
         }
-        if (level instanceof ServerLevel serverLevel) {
+        if (level instanceof ServerLevel serverLevel && !steps.isEmpty()) {
             FoliageEffects.play(serverLevel, entity, state, pos, steps, entering);
+            entering = false;
         }
     }
 
@@ -69,14 +74,32 @@ public final class FoliagePassage {
      */
     private static List<Vec3> toldSteps(Entity entity, List<EntityMovementAccessor> recorded) {
         List<Vec3> steps = new ArrayList<>();
-        for (EntityMovementAccessor step : recorded) {
-            // From there on, the server goes on by itself.
-            if (step.softleaves$getFrom().equals(entity.oldPosition())) {
-                break;
+        for (EntityMovementAccessor step : recorded.subList(0, toldCount(entity.oldPosition(), recorded))) {
+            Vec3 movement = step.softleaves$getTo().subtract(step.softleaves$getFrom());
+            if (movement.length() >= MIN_SPEED) {
+                steps.add(movement);
             }
-            steps.add(step.softleaves$getTo().subtract(step.softleaves$getFrom()));
         }
         return steps;
+    }
+
+    /**
+     * How many of the recorded movements the client told. They lead to where the tick of the server starts,
+     * and may have gone through it before; from there on, the server goes on by itself.
+     */
+    private static int toldCount(Vec3 start, List<EntityMovementAccessor> recorded) {
+        for (int i = recorded.size() - 1; i >= 0; i--) {
+            if (recorded.get(i).softleaves$getTo().distanceTo(start) < MIN_SPEED) {
+                return i + 1;
+            }
+        }
+        // The client may end a movement a little off where the server would.
+        for (int i = 0; i < recorded.size(); i++) {
+            if (recorded.get(i).softleaves$getFrom().equals(start)) {
+                return i;
+            }
+        }
+        return recorded.size();
     }
 
     private static void brake(Entity entity, Level level, Vec3 movement) {
