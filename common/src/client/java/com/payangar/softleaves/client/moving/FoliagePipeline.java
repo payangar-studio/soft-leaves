@@ -78,7 +78,7 @@ public final class FoliagePipeline {
         this.renderTypes = renderTypes;
     }
 
-    /** To register, for a resource reload to build them. */
+    /** For each loader to have a resource reload build them. */
     public List<RenderPipeline> pipelines() {
         return List.of(cutoutPipeline, solidPipeline);
     }

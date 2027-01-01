@@ -1,5 +1,6 @@
 package com.payangar.softleaves.fabric.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
 import com.payangar.softleaves.client.compat.IrisShaderPacks;
@@ -21,9 +22,15 @@ import net.fabricmc.fabric.api.client.rendering.v1.SpriteSourceRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.reloader.ResourceReloaderKeys;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.level.block.LeavesBlock;
 
 /** Fabric's client entrypoint, named in the generated fabric.mod.json. */
@@ -42,6 +49,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         BlockFaces faces = FabricBlockFaces::collect;
         MovingLeaves.INSTANCE.setDrawing(
                 pipeline, FabricLoader.getInstance().isModLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
+        buildWithResources(pipeline);
         boolean iris = FabricLoader.getInstance().isModLoaded(IrisShaderPacks.MOD_ID);
         if (iris) {
             MovingLeaves.INSTANCE.setShaderPacks(new IrisShaderPacks());
@@ -53,6 +61,16 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(MovingLeaves.INSTANCE::tick);
         LevelRenderEvents.COLLECT_SUBMITS.register(context ->
                 MovingLeaves.INSTANCE.submit(context.submitNodeCollector(), context.poseStack()));
+    }
+
+    /** Fabric has no way to give a pipeline to the reload, and the first leaves to move would wait for theirs. */
+    private static void buildWithResources(FoliagePipeline pipeline) {
+        Identifier id = Identifier.fromNamespaceAndPath(CommonEntrypoint.MOD_ID, "pipelines");
+        ResourceLoader resources = ResourceLoader.get(PackType.CLIENT_RESOURCES);
+        ResourceManagerReloadListener listener = manager -> pipeline.pipelines()
+                .forEach(each -> RenderSystem.getCompiledPipeline(each, RenderPassLayouts.COLOR_DEPTH.subpass(0)));
+        resources.registerReloadListener(id, listener);
+        resources.addListenerOrdering(ResourceReloaderKeys.Client.SHADERS, id);
     }
 
     private static void registerInsideView() {
