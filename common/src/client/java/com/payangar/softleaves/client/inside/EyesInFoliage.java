@@ -16,10 +16,19 @@ public final class EyesInFoliage {
     /** Foliage closes around the eyes over this depth, in blocks. */
     private static final float ENTRY_DEPTH = 0.5F;
 
+    /**
+     * Before the eyes are in, the faces in their way vanish between these distances, in blocks, and the heart of
+     * foliage behind them lights up as they do. Closer than the leaves over a player who passes under.
+     */
+    private static final float GONE_AT = 0.1F;
+
+    private static final float WHOLE_AT = 0.35F;
+
     /** How long each takes to follow the eyes, in seconds. */
     private static final float ENTRY_SECONDS = 0.12F;
 
     private static final float DEPTH_SECONDS = 0.35F;
+    private static final float LIT_SECONDS = 0.08F;
     private static final float PARTING_SECONDS = 0.15F;
 
     /** Foliage brakes the eyes within a few ticks: their entry speed is felt this much longer. */
@@ -39,6 +48,7 @@ public final class EyesInFoliage {
 
     private float entered;
     private float deep;
+    private float lit;
     private float momentum;
     private float parting;
 
@@ -47,6 +57,7 @@ public final class EyesInFoliage {
     public void clear() {
         entered = 0.0F;
         deep = 0.0F;
+        lit = 0.0F;
         momentum = 0.0F;
         parting = 0.0F;
     }
@@ -59,8 +70,10 @@ public final class EyesInFoliage {
     public void advance(FoliageSearch foliage, Vec3 eyes, float speed, float seconds) {
         float depth = foliage.depthOf(eyes);
         float in = Mth.smoothstep(Math.min(1.0F, depth / ENTRY_DEPTH));
+        float behind = (WHOLE_AT - (float) foliage.distanceTo(eyes, WHOLE_AT)) / (WHOLE_AT - GONE_AT);
         entered = follow(entered, in, seconds, ENTRY_SECONDS);
         deep = follow(deep, Math.min(1.0F, depth / FoliageShade.DARK_DEPTH), seconds, DEPTH_SECONDS);
+        lit = follow(lit, Mth.smoothstep(Math.min(1.0F, behind)), seconds, LIT_SECONDS);
         momentum = Math.max(speed, momentum * (float) Math.exp(-seconds / MOMENTUM_SECONDS));
         parting = follow(parting, momentum / (momentum + HALF_PARTING_SPEED), seconds, PARTING_SECONDS);
     }
@@ -87,8 +100,7 @@ public final class EyesInFoliage {
 
     /** From 0 to 1, how much the leaves around the eyes light up: vanilla never shows the heart, almost black. */
     public float glow() {
-        // Before the faces that hide it vanish: the view would darken, then light up again.
-        return Math.min(1.0F, 2.0F * entered);
+        return lit;
     }
 
     /** From 0 to 1, how much of the heap shows, which replaces the faces around the eyes. */
@@ -98,12 +110,12 @@ public final class EyesInFoliage {
 
     /** The faces of the blocks closer to the eyes than this vanish, in blocks. */
     public float goneWithin(boolean thirdPerson) {
-        return Mth.lerp(entered, 0.1F, thirdPerson ? 0.4F : 0.8F);
+        return Mth.lerp(entered, GONE_AT, thirdPerson ? 0.4F : 0.8F);
     }
 
     /** The faces of the blocks farther from the eyes than this are whole: those a player passes under always are. */
     public float wholeFrom(boolean thirdPerson) {
-        return Mth.lerp(entered, 0.35F, thirdPerson ? 2.4F : 1.7F + 0.6F * parting);
+        return Mth.lerp(entered, WHOLE_AT, thirdPerson ? 2.4F : 1.7F + 0.6F * parting);
     }
 
     /** From 0, as from outside, to 1: how far a block opens around the eyes, as it belongs to the same foliage. */

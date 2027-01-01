@@ -49,6 +49,13 @@ class EyesInFoliageTest {
     }
 
     @Test
+    void theHeartOfFoliageIsLitOnceTheFacesBeforeItAreGone() {
+        stay(LeavesLevel.search(pos -> pos.getX() >= 0), new Vec3(-eyes.goneWithin(false), 0.5, 0.5));
+        assertEquals(0.0F, eyes.entered());
+        assertEquals(1.0F, eyes.glow(), 0.01F);
+    }
+
+    @Test
     void leavesAcrossAGapOfAirStayClosed() {
         FoliageSearch foliage = LeavesLevel.search(pos -> pos.getX() != 1);
         Vec3 at = new Vec3(0.7, 0.5, 0.5);
