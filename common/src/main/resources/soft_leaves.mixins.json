@@ -20,7 +20,8 @@
     "client.ParticleResourcesAccessor",
     "client.SectionCompilerResultsMixin",
     "client.SectionOcclusionGraphMixin",
-    "client.SodiumSectionsMixin"
+    "client.SodiumSectionsMixin",
+    "client.VertexArrayCacheMixin"
   ],
   "injectors": {
     "defaultRequire": 1
