@@ -13,23 +13,31 @@ sort, and leaves stay leaves.
 
 ## Around the eyes
 
-| Leaves | Vanish closer than | Are whole from |
+| The eyes | Leaves vanish closer than | Are whole from |
 |---|---|---|
-| The faces of the blocks | 0.8 block | 1.7 to 2.3 blocks, by speed |
-| The heap | 0.5 block | 1.1 blocks, then vanish from 1.6 to 2.4 |
+| Out, or just going in | 0.1 block | 0.35 block |
+| Half a block deep or more | 0.3 block | 0.9 block |
+| The same, for the camera in third person | 0.4 block | 2.4 blocks |
 
-- The faces around the eyes are crumpled as well: each corner of a quarter of a
-  face is moved by up to a quarter of a block, by its place in the world.
-  Corners that several faces share move together.
-- The heap is 4 planes a block, each with the whole texture, turned and placed by
-  the position of the block: always the same for a block, so nothing moves when
-  it is made again.
-- Leaves come out of the mesh 1 block before the eyes are in, and the heap
-  grows from 0.7 block: nothing starts at the border of a block.
+- The distances go from the first line to the others as the eyes go in, over half a
+  block of depth and 0.12 s. Before, they are shorter than the way to the leaves over
+  a player who walks under them: those never change.
+- A block opens by how much open air lies between its middle and the eyes: fully with
+  none, not at all with a block of it. A trunk is not open air.
+- The leaves within 2 blocks of the eyes light up, less and less with distance, as
+  the eyes come closer than 0.35 block to leaves. Dark leaves light up, bright ones
+  do not change: the edge of foliage stays as it was.
+- Leaves come out of the mesh 1 block before the eyes are in: nothing starts at the
+  border of a block.
 
 - **Decision.** What the shader does is told by the vertex: its alpha says whether
-  it belongs to a face or to the heap, and how open its foliage is. Leaves have
+  the block is still, and otherwise how far its foliage opens, out of 100. Leaves have
   no other use for it.
+
+| Ruled out | Why |
+|---|---|
+| A heap of leaf planes instead of the faces, and crumpled faces | It could not appear unseen: everything seemed to turn into something else as the eyes went in |
+| Lighting up the whole heart | From inside, foliage looked lit by nothing |
 
 ## Before the camera
 
@@ -62,5 +70,6 @@ drawn: it would be a cube around the eyes. `BEFORE_BLOCK_OUTLINE` on Fabric,
 
 - Unit tests on the groups: two trees whose leaves touch open together; another on the line stays
   closed; closed however close the camera is, steady at its edge; no opening goes faster than its 0.4 s.
-- A screenshot test, on Fabric: the player seen through the foliage before the
-  camera, and the heap with the head in a bush.
+- Unit tests on the eyes and on the open air between two points: nothing jumps.
+- Client gametests, on Fabric: leaves across a gap of air and leaves walked under do
+  not change; the player is seen through the foliage before the camera.

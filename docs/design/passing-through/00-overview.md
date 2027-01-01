@@ -14,6 +14,8 @@ down, is heard, and tears leaves off.
   foliage. An arrow crosses a bush; a fall is caught by a canopy.
 - **Buried is slower**: with foliage at both the feet and the eyes, a living
   body is braked 1.8 times as hard.
+- **A fall is braked less than a walk**: deep foliage lets a body down at 2.8
+  blocks per second. A canopy still takes the harm out of a fall.
 - **A jump stays a jump**: the upward speed of a plain jump is not braked, or
   foliage one block deep could not be climbed out of. What is thrown is braked along
   its way instead, and keeps its direction.
@@ -40,7 +42,7 @@ What must never happen:
 
 | Example | What is seen |
 |---|---|
-| A player walks into a bush | One or two leaves, a rustle, a walk a third slower |
+| A player walks into a bush | One or two leaves, a rustle, a walk about a quarter slower |
 | A player falls into a canopy from 20 blocks | A burst of dozens of leaves, a crash, a soft landing |
 | An arrow goes through a bush | About 9 leaves, and the arrow comes out on the other side |
 
@@ -69,7 +71,21 @@ What must never happen:
 - **Decision.** The drag of a tick is weighted by the share of its movement
   that was in foliage, sampled every half block: a fast arrow may have reached
   the bush only at the end of the tick.
-- `BASE` 0.33, buried × 1.8, diving × 0.30, never more than 0.95 a tick.
+
+| What is braked | Share taken each tick |
+|---|---|
+| A living body on its way | 0.25 |
+| A living body falling | 0.195 |
+| What is thrown | 0.33 |
+| The fall distance, which makes the damage | 0.33 |
+
+Each is then multiplied: buried × 1.8, diving × 0.30, by `resistance`, and never
+takes more than 0.95 a tick.
+
+- **Decision.** The way and the fall have a drag each, chosen in game: with one for
+  both, a fall nearly stopped in deep foliage, or a walk was hardly slowed down.
+- **Decision.** The fall distance keeps the drag of what is thrown: a faster fall
+  would otherwise have cost the canopy its soft landing.
 
 ### Shedding
 

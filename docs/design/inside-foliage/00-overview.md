@@ -7,15 +7,16 @@ camera in third person.
 
 ### In first person
 
-- **A heap of leaves** replaces the faces of the blocks around the eyes: leaf
-  planes in every direction, between half a block and two blocks and a half
-  away. The view stays clear close to the eyes, wider with speed, as leaves
-  part.
-- **The heart of foliage is dim, not black**: leaves around the eyes are
-  brighter than in the mesh, and the view darkens with depth, up to 2.2 blocks
-  from open air.
-- **Leaves hold to the edges of the screen**, as frost does in powder snow. They
-  never move as a whole, and rustle faster with speed.
+- **Foliage looks as from outside**: its leaves stay whole, and only those right
+  before the eyes vanish, closer than about half a block. Entering changes nothing
+  that was in sight before.
+- **Only the foliage the eyes enter changes**: not the leaves a player walks under,
+  nor those across a gap of air.
+- **The heart of foliage is dark**: only the leaves within 2 blocks of the eyes
+  light up, and the view darkens with depth, up to 2.2 blocks from open air.
+- **Leaves hold to the edges of the screen**, as frost does in powder snow, as
+  soon as the head goes in, and darker in the heart. They never move as a whole, and
+  rustle faster with speed.
 - **Leaves brush past** as the eyes move: they sweep over the edges of the
   screen the right way, whether the player walks, falls or turns, as many and as
   fast as the eyes go. The middle stays clear.
@@ -40,22 +41,23 @@ camera in third person.
   of its biome. The leaves of another mod have the shapes of the oak, and
   their own colours.
 
-The heap and the opening before the camera do not depend on `moving_foliage`, which
-only stills foliage around bodies.
+The view from inside and the opening before the camera do not depend on
+`moving_foliage`, which only stills foliage around bodies.
 
 What must never happen:
 
 - the screen full of a colour, or a face against the eyes;
 - leaves on the screen that speed up as the eyes stop, or stay there once
   still;
-- a leaf that hangs in the air.
+- a leaf that hangs in the air;
+- leaves that change look at once as the eyes go in.
 
 ## How it is built
 
 | Part | What it does |
 |---|---|
 | `EyesInFoliage` | Follows the eyes each frame: how far in, how deep, how fast. Never jumps |
-| `FoliageHeap` | The leaf planes of a block, kept with its quads |
+| `FoliageSearch` | How deep a point is in foliage, and how much open air lies between two |
 | `FoliageSight` | In third person, which foliage opens, and how far |
 | `LeafScreen` | The leaves on the screen |
 | `LeafTextures` | The sheets of the screen, painted in the colours of a block |
@@ -68,7 +70,7 @@ shader draws them: see [Out of the mesh](../moving-foliage/01-out-of-the-mesh.md
 
 | Page | What it holds |
 |---|---|
-| [Leaves that vanish](01-leaves-that-vanish.md) | The clearing around the eyes, the heap, the opening in third person |
+| [Leaves that vanish](01-leaves-that-vanish.md) | The clearing around the eyes, its light, the opening in third person |
 | [Leaves on the screen](02-leaves-on-the-screen.md) | The vignette, the leaves that brush past and fall, their textures |
 
 ### Shade

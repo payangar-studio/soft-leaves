@@ -8,6 +8,10 @@ One texture per tree, of 8 images, each 160 pixels wide. They are shown one afte
 the other, 0.8 image per second when still, up to 21 with speed. The view under it
 darkens with depth.
 
+It is all there 0.15 block deep, in about 0.1 s, and goes more slowly than it
+comes: the other way around, it would trail behind on the way through a tree. It
+darkens twice as fast as the view does.
+
 ## The leaves that brush past
 
 They stand in the world, not on the screen: 140 at most, in a box of 0.65 block

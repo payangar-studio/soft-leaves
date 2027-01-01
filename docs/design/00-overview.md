@@ -21,7 +21,7 @@ tear leaves off as you come out.
 |---|---|---|
 | [Passing through foliage](passing-through/00-overview.md) | Leaves stop nothing: they slow down, are heard, and come off | Both sides |
 | [Moving foliage](moving-foliage/00-overview.md) | Foliage opens around bodies and projectiles, and swings back | Client |
-| [From inside](inside-foliage/00-overview.md) | A heap of leaves around the eyes, leaves on the screen, foliage that opens before the camera | Client |
+| [From inside](inside-foliage/00-overview.md) | Foliage as from outside, cleared right before the eyes, leaves on the screen, foliage that opens before the camera | Client |
 
 ## The bricks
 
@@ -32,7 +32,7 @@ away once the last one is done.
 1. **What passes tears leaves off**: arrows go through, drag equal at every speed,
    leaves by size and speed, in the colour of their block.
 2. **Foliage moves**: out of the mesh, springs, shader, on both loaders.
-3. **From inside**: the heap, the opening in third person, the leaves on the screen,
+3. **From inside**: the clearing around the eyes, the opening in third person, the leaves on the screen,
    the shade.
 4. **Shader packs**: the same with Iris.
 
@@ -80,4 +80,3 @@ Everything about moving foliage and the view from inside is the client's alone.
 | Mesh | The geometry of a chunk section, built once and drawn until it changes |
 | Out | Of a leaves block: left out of the mesh, drawn by the mod each frame |
 | Spring | What holds how far foliage is pushed at a place |
-| Heap | The leaf planes that replace the faces around the eyes |
