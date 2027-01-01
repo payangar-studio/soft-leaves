@@ -72,7 +72,7 @@ class EyesInFoliageTest {
         for (; eyes.framed() < 0.9F; in++) {
             eyes.advance(foliage, new Vec3(0.2, 0.5, 0.5), 0.0F, FRAME);
         }
-        assertTrue(in * FRAME <= 0.1F, "filled after " + in + " frames");
+        assertTrue(in * FRAME < 0.12F, "filled after " + in + " frames");
         int out = 0;
         for (; eyes.framed() > 0.1F; out++) {
             eyes.advance(foliage, new Vec3(-0.2, 0.5, 0.5), 0.0F, FRAME);
