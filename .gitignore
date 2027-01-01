@@ -1,25 +1,14 @@
-# eclipse
-bin
-*.launch
-.settings
-.metadata
-.classpath
-.project
+# mod:begin
+build/
+.gradle/
+.kotlin/
+runs/
+# Default game directory of the loaders' dev runs, one per subproject.
+/*/run/
+.source/
+# Backups Krita writes next to a texture source on save.
+*.kra~
+# mod:end
 
-# idea
-out
-*.ipr
-*.iws
-*.iml
-.idea/*
-!.idea/scopes
-
-# gradle
-build
-.gradle
-
-# other
-eclipse
-run
-runs
-*-run.log
+# Written by the unit tests.
+/common/logs/

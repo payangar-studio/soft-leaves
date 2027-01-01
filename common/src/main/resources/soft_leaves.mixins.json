@@ -2,23 +2,29 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.payangar.softleaves.mixin",
-  "compatibilityLevel": "JAVA_${java_version}",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "AbstractArrowMixin",
     "BlockCollisionsMixin",
     "EntityMixin",
+    "EntityMovementAccessor",
     "LeavesBlockMixin",
     "UntintedParticleLeavesBlockAccessor",
     "WalkNodeEvaluatorMixin"
   ],
   "client": [
     "client.AbstractClientPlayerMixin",
-    "client.CherryProviderMixin",
-    "client.PaleOakProviderMixin",
-    "client.ParticleAccessor",
-    "client.ScreenEffectRendererMixin",
-    "client.TintedLeavesProviderMixin"
+    "client.BufferBuilderAccessor",
+    "client.CompiledSectionMeshMixin",
+    "client.EntityRendererMixin",
+    "client.LevelRendererAccessor",
+    "client.ParticleEngineAccessor",
+    "client.ParticleResourcesAccessor",
+    "client.SectionCompilerResultsMixin",
+    "client.SectionOcclusionGraphMixin",
+    "client.SodiumSectionsMixin",
+    "client.VertexArrayCacheMixin"
   ],
-  "server": [],
   "injectors": {
     "defaultRequire": 1
   },

@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(UntintedParticleLeavesBlock.class)
 public interface UntintedParticleLeavesBlockAccessor {
-
     @Accessor("leafParticle")
-    ParticleOptions softleaves$getLeafParticle();
+    ParticleOptions softleaves$leafParticle();
 }

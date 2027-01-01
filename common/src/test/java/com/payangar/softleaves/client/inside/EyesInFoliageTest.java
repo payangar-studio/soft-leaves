@@ -1,0 +1,61 @@
+package com.payangar.softleaves.client.inside;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.payangar.softleaves.GameBootstrap;
+import com.payangar.softleaves.client.foliage.FoliageSearch;
+import com.payangar.softleaves.client.foliage.LeavesLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class EyesInFoliageTest {
+    private static final float FRAME = 1.0F / 60.0F;
+    private static final Vec3 HEART = new Vec3(5.5, 0.5, 0.5);
+    private static final Vec3 FAR = new Vec3(-5.5, 0.5, 0.5);
+
+    @BeforeAll
+    static void bootstrap() {
+        GameBootstrap.run();
+    }
+
+    private final EyesInFoliage eyes = new EyesInFoliage();
+
+    @Test
+    void nothingJumpsWhenTheEyesDo() {
+        FoliageSearch foliage = LeavesLevel.search(pos -> pos.getX() >= 0);
+        eyes.advance(foliage, HEART, 0.0F, FRAME);
+        assertTrue(eyes.entered() < 0.2F && eyes.deep() < 0.2F, eyes.entered() + ", " + eyes.deep());
+        stay(foliage, HEART);
+        assertEquals(1.0F, eyes.entered(), 0.01F);
+        assertEquals(1.0F, eyes.deep(), 0.01F);
+        eyes.advance(foliage, FAR, 0.0F, FRAME);
+        assertTrue(eyes.entered() > 0.8F, "left at once: " + eyes.entered());
+        stay(foliage, FAR);
+        assertEquals(0.0F, eyes.entered());
+        assertEquals(0.0F, eyes.glow());
+    }
+
+    @Test
+    void theHeartOfFoliageLightsUpBeforeTheEyesAreIn() {
+        stay(LeavesLevel.search(pos -> pos.getX() >= 0), new Vec3(-0.2, 0.5, 0.5));
+        assertEquals(0.0F, eyes.entered());
+        assertTrue(eyes.glow() > 0.5F, "glow " + eyes.glow());
+    }
+
+    @Test
+    void onlyLeavesLoseTheirOutline() {
+        assertTrue(!eyes.hidesOutline(Blocks.OAK_LEAVES.defaultBlockState()));
+        stay(LeavesLevel.search(pos -> true), HEART);
+        assertTrue(eyes.hidesOutline(Blocks.OAK_LEAVES.defaultBlockState()));
+        assertTrue(!eyes.hidesOutline(Blocks.OAK_LOG.defaultBlockState()));
+    }
+
+    private void stay(FoliageSearch foliage, Vec3 at) {
+        for (int i = 0; i < 180; i++) {
+            eyes.advance(foliage, at, 0.0F, FRAME);
+        }
+    }
+}
