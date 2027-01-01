@@ -326,7 +326,8 @@ public class FoliageServerGameTest {
         player.startRiding(pig, true, false);
         pig.positionRider(player);
         pig.setDeltaMovement(0.4, 0.0, 0.0);
-        for (int i = 0; i < 5; i++) {
+        // One movement may shed none: how many is random.
+        for (int i = 0; i < 100; i++) {
             tick(player);
         }
         helper.getLevel().getServer().getPlayerList().remove(player);
