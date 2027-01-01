@@ -236,20 +236,9 @@ public class FoliageServerGameTest {
     /** The network may bring two movements of a player in one tick of the server, then none in the next. */
     @GameTest
     public void aPlayerShedsLeavesHoweverLateTheirMovementsCome(GameTestHelper helper) {
-        // Only their top is open where the player falls.
-        for (BlockPos pos : BlockPos.betweenClosed(2, 2, 2, 4, 3, 4)) {
-            helper.setBlock(pos, LEAVES);
-        }
-        Vec3 top = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 4, 3)));
+        Vec3 top = canopy(helper);
         List<Packet<?>> leaves = new ArrayList<>();
-        ServerPlayer player = playerAt(helper, top.add(0.0, 0.3, 0.0), packet -> {
-            if (packet instanceof ClientboundLevelParticlesPacket particles
-                    && particles.particle().getType() == TornLeaf.TYPE) {
-                leaves.add(packet);
-            }
-        });
-        player.setGameMode(GameType.SURVIVAL);
-        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        ServerPlayer player = playerShedding(helper, top.add(0.0, 0.3, 0.0), leaves);
         tick(player);
         helper.assertTrue(leaves.isEmpty(), "leaves came off before the player went in");
 
@@ -263,6 +252,108 @@ public class FoliageServerGameTest {
         helper.assertTrue(shed > 0, "no leaf came off as two movements came at once");
         helper.assertTrue(shedAgain == 0, "leaves came off again as no movement came");
         helper.succeed();
+    }
+
+    /** A whole jump on the spot may come in one tick of the server: it ends where it starts. */
+    @GameTest
+    public void aPlayerShedsLeavesWhenTheyComeBackInOneTick(GameTestHelper helper) {
+        Vec3 top = canopy(helper);
+        List<Packet<?>> leaves = new ArrayList<>();
+        ServerPlayer player = playerShedding(helper, top.add(0.0, -0.5, 0.0), leaves);
+        tick(player);
+        leaves.clear();
+
+        moveTo(player, top.add(0.0, 0.3, 0.0));
+        moveTo(player, top.add(0.0, -0.5, 0.0));
+        tick(player);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.assertTrue(!leaves.isEmpty(), "no leaf came off a jump that came at once");
+        helper.succeed();
+    }
+
+    /** However many movements the network brings at once, those nearby get the leaves of one. */
+    @GameTest
+    public void manyMovementsAtOnceShedNoMoreThanOne(GameTestHelper helper) {
+        Vec3 top = canopy(helper);
+        List<Packet<?>> leaves = new ArrayList<>();
+        ServerPlayer player = playerShedding(helper, top.add(0.0, 0.5, 0.0), leaves);
+        tick(player);
+        leaves.clear();
+
+        for (int i = 0; i < 20; i++) {
+            moveTo(player, top.add(0.0, i % 2 == 0 ? -1.0 : 0.5, 0.0));
+        }
+        tick(player);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.assertTrue(!leaves.isEmpty(), "no leaf came off");
+        // The most a movement sheds is 84, give or take the rounding.
+        helper.assertTrue(leaves.size() < 120, leaves.size() + " leaves came off in a tick");
+        helper.succeed();
+    }
+
+    /** The server may carry a player into foliage before the movement that enters it comes. */
+    @GameTest
+    public void aPlayerCrashesIntoLeavesHoweverLateTheirMovementComes(GameTestHelper helper) {
+        Vec3 top = canopy(helper);
+        List<String> heard = new ArrayList<>();
+        ServerPlayer player = playerAt(helper, top.add(0.0, 1.0, 0.0), packet -> {
+            if (packet instanceof ClientboundSoundPacket sound && sound.getSource() == SoundSource.BLOCKS) {
+                heard.add(sound.getSound().value().location().getPath());
+            }
+        });
+        player.setGameMode(GameType.SURVIVAL);
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        moveTo(player, top.add(0.0, 0.2, 0.0));
+        tick(player);
+        heard.clear();
+
+        player.setDeltaMovement(0.0, -0.8, 0.0);
+        tick(player);
+        moveTo(player, top.add(0.0, -0.6, 0.0));
+        tick(player);
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.assertTrue(heard.contains("block.cherry_leaves.break"), "no crash in " + heard);
+        helper.succeed();
+    }
+
+    /** What carries a player moves them: nothing tells their own movements. */
+    @GameTest
+    public void aPlayerShedsLeavesAsTheyRide(GameTestHelper helper) {
+        Vec3 top = canopy(helper);
+        List<Packet<?>> leaves = new ArrayList<>();
+        ServerPlayer player = playerShedding(helper, top, leaves);
+        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(3.5, 3.0, 3.5));
+        player.startRiding(pig, true, false);
+        pig.positionRider(player);
+        pig.setDeltaMovement(0.4, 0.0, 0.0);
+        // One movement may shed none: how many is random.
+        for (int i = 0; i < 100; i++) {
+            tick(player);
+        }
+        helper.getLevel().getServer().getPlayerList().remove(player);
+        helper.assertTrue(!leaves.isEmpty(), "no leaf came off around a rider");
+        helper.succeed();
+    }
+
+    /** Leaves two blocks deep, and the middle of their top. */
+    private static Vec3 canopy(GameTestHelper helper) {
+        for (BlockPos pos : BlockPos.betweenClosed(2, 2, 2, 4, 3, 4)) {
+            helper.setBlock(pos, LEAVES);
+        }
+        return Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(3, 4, 3)));
+    }
+
+    /** A player who can move, and the leaves torn off around them. */
+    private static ServerPlayer playerShedding(GameTestHelper helper, Vec3 pos, List<Packet<?>> leaves) {
+        ServerPlayer player = playerAt(helper, pos, packet -> {
+            if (packet instanceof ClientboundLevelParticlesPacket particles
+                    && particles.particle().getType() == TornLeaf.TYPE) {
+                leaves.add(packet);
+            }
+        });
+        player.setGameMode(GameType.SURVIVAL);
+        player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        return player;
     }
 
     /** A tick of the client of a player. */
@@ -469,7 +560,7 @@ public class FoliageServerGameTest {
         RandomSource random = RandomSource.create(1);
         List<Leaf> leaves = new ArrayList<>();
         for (int i = 0; i < 200; i++) {
-            leaves.addAll(FoliageShedding.shed(helper.getLevel(), body, movement, random));
+            leaves.addAll(FoliageShedding.shed(helper.getLevel(), body, List.of(movement), random));
         }
         return leaves;
     }
