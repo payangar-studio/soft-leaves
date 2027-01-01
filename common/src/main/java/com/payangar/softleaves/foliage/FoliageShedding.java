@@ -37,7 +37,7 @@ public final class FoliageShedding {
     /** Leaves per block of surface brushed, and per block travelled along it. */
     private static final double BRUSHED = 3.5;
 
-    /** What a movement tears off at most, give or take the rounding. */
+    /** What a body tears off at most in a tick, give or take the rounding. */
     private static final int MAX_LEAVES = 84;
 
     /** The launch, in blocks per tick: what the impact gives, and what is kept of the body's movement. */
@@ -95,16 +95,20 @@ public final class FoliageShedding {
     }
 
     /**
-     * @param box the body's box, after its movement
-     * @param movement how far it moved this tick
+     * @param box the body's box, after its movements
+     * @param movements how it moved this tick, in order
      */
-    public static List<Leaf> shed(Level level, AABB box, Vec3 movement, RandomSource random) {
+    public static List<Leaf> shed(Level level, AABB box, List<Vec3> movements, RandomSource random) {
         List<Contact> contacts = new ArrayList<>();
-        // Along its way: the box around a whole fast movement would hold much more than the body goes through.
-        int steps = Math.max(1, Mth.ceil(movement.length() / STEP));
-        Vec3 step = movement.scale(1.0 / steps);
-        for (int left = steps - 1; left >= 0; left--) {
-            touch(level, box.move(step.scale(-left)), step, movement, contacts);
+        AABB body = box;
+        for (Vec3 movement : movements.reversed()) {
+            // Along its way: the box around a whole fast movement would hold much more than the body goes through.
+            int steps = Math.max(1, Mth.ceil(movement.length() / STEP));
+            Vec3 step = movement.scale(1.0 / steps);
+            for (int left = steps - 1; left >= 0; left--) {
+                touch(level, body.move(step.scale(-left)), step, movement, contacts);
+            }
+            body = body.move(movement.reverse());
         }
         // Too many leaves are fewer everywhere, rather than all from the first faces.
         double all = contacts.stream().mapToDouble(Contact::expected).sum();
@@ -116,7 +120,7 @@ public final class FoliageShedding {
                         contact.source,
                         contact.state,
                         pointOn(contact.area, random).add(contact.side.getUnitVec3().scale(OUTSIDE)),
-                        launch(contact.side, movement, contact.crossed, random)));
+                        launch(contact.side, contact.movement, contact.crossed, random)));
             }
         }
         return leaves;
@@ -124,7 +128,13 @@ public final class FoliageShedding {
 
     /** A face the body goes through or brushes, and how many leaves come off it. */
     private record Contact(
-            BlockPos source, BlockState state, Direction side, AABB area, boolean crossed, double expected) {}
+            BlockPos source,
+            BlockState state,
+            Direction side,
+            AABB area,
+            Vec3 movement,
+            boolean crossed,
+            double expected) {}
 
     private static void touch(Level level, AABB box, Vec3 step, Vec3 movement, List<Contact> contacts) {
         AABB swept = box.expandTowards(step.reverse());
@@ -151,7 +161,7 @@ public final class FoliageShedding {
                 }
                 double expected = areaOf(contact, side.getAxis())
                         * (impact * (LINEAR + QUADRATIC * impact) + alongShare * step.length() * BRUSHED);
-                contacts.add(new Contact(pos.immutable(), state, side, contact, crossed, expected));
+                contacts.add(new Contact(pos.immutable(), state, side, contact, movement, crossed, expected));
             }
         }
     }
