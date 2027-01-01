@@ -286,16 +286,16 @@ final class BrushingLeaves {
             float y = -at.y / away * FOCAL;
             // 1 on the ellipse that touches the four edges.
             float outwards = Mth.length(x / aspect, y);
-            float grown = Mth.smoothstep(Mth.clamp((outwards - 0.5F) / 0.4F, 0.0F, 1.0F))
-                    * Mth.smoothstep(Mth.clamp((REACH - away) / 0.2F, 0.0F, 1.0F));
+            float grown = Mth.smoothstep(Math.clamp((outwards - 0.5F) / 0.4F, 0.0F, 1.0F))
+                    * Mth.smoothstep(Math.clamp((REACH - away) / 0.2F, 0.0F, 1.0F));
             // Once let go, it leaves the screen by moving out: it does not shrink where it is.
             leaf.grown = leaf.isPassing() ? grown : Math.max(leaf.grown, grown);
-            float scale = leaf.grown * Mth.clamp(0.55F / away, 1.25F, 2.0F);
+            float scale = leaf.grown * Math.clamp(0.55F / away, 1.25F, 2.0F);
             if (leaf.state == State.FADING) {
                 scale *= Math.max(0.0F, 1.0F - leaf.age / FADING_SECONDS);
             }
             // Seen from above, it fades into the foliage below.
-            scale *= Mth.clamp((float) (leaf.at.y - eyes.y + REACH_DOWN) / 0.3F, 0.0F, 1.0F);
+            scale *= Math.clamp((float) (leaf.at.y - eyes.y + REACH_DOWN) / 0.3F, 0.0F, 1.0F);
             if (scale < 0.03F || outwards > 2.5F) {
                 continue;
             }
@@ -306,7 +306,7 @@ final class BrushingLeaves {
                     scale,
                     leaf.turns * Mth.HALF_PI + leaf.tilt + sway,
                     leaf.look,
-                    Mth.clamp(0.6F + away, 0.7F, 1.15F)));
+                    Math.clamp(0.6F + away, 0.7F, 1.15F)));
         }
     }
 }

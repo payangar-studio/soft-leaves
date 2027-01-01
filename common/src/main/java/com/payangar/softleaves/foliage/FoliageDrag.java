@@ -1,6 +1,5 @@
 package com.payangar.softleaves.foliage;
 
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -30,7 +29,7 @@ public final class FoliageDrag {
      */
     public static Vec3 brake(Vec3 velocity, double drag) {
         double kept = 1.0 - drag;
-        double free = Mth.clamp(velocity.y, 0.0, JUMP);
+        double free = Math.clamp(velocity.y, 0.0, JUMP);
         return new Vec3(velocity.x * kept, free + (velocity.y - free) * kept, velocity.z * kept);
     }
 

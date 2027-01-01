@@ -1,11 +1,10 @@
 package com.payangar.softleaves.client.particle;
 
 import com.payangar.softleaves.mixin.UntintedParticleLeavesBlockAccessor;
-import com.payangar.softleaves.mixin.client.ParticleEngineAccessor;
 import com.payangar.softleaves.mixin.client.ParticleResourcesAccessor;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.FallingLeavesParticle;
 import net.minecraft.client.particle.Particle;
@@ -20,6 +19,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
@@ -105,10 +105,9 @@ public final class TornLeafParticle extends FallingLeavesParticle {
 
     /** The sprites of a particle type; the leaves of another mod may fall as one that has none. */
     private static @Nullable SpriteSet spritesOf(ParticleType<?> type) {
-        ParticleEngineAccessor engine = (ParticleEngineAccessor) Minecraft.getInstance().particleEngine;
-        Map<Identifier, ? extends SpriteSet> sprites =
-                ((ParticleResourcesAccessor) engine.softleaves$resources()).softleaves$spriteSets();
-        return sprites.get(BuiltInRegistries.PARTICLE_TYPE.getKey(type));
+        Identifier id = BuiltInRegistries.PARTICLE_TYPE.getKey(type);
+        return ParticleResourcesAccessor.softleaves$spriteSets()
+                .get(ResourceKey.create(ClientRegistries.PARTICLE_PROVIDER, id));
     }
 
     @Override

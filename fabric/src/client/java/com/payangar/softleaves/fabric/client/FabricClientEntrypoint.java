@@ -23,7 +23,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.level.block.LeavesBlock;
 
@@ -39,8 +38,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
     }
 
     private static void registerMovingLeaves() {
-        FoliagePipeline pipeline = new FoliagePipeline(RenderPipelines.BLOCK_SNIPPET, RenderType::create);
-        pipeline.pipelines().forEach(RenderPipelines::register);
+        FoliagePipeline pipeline = new FoliagePipeline(RenderType::create);
         BlockFaces faces = FabricBlockFaces::collect;
         MovingLeaves.INSTANCE.setDrawing(
                 pipeline, FabricLoader.getInstance().isModLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
@@ -61,7 +59,7 @@ public final class FabricClientEntrypoint implements ClientModInitializer {
         HudElementRegistry.attachElementBefore(
                 VanillaHudElements.MISC_OVERLAYS,
                 LeafScreen.ID,
-                (graphics, frame) -> LeafScreen.INSTANCE.draw(graphics));
+                LeafScreen.INSTANCE::draw);
         LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) ->
                 !EyesInFoliage.INSTANCE.hidesOutline(Minecraft.getInstance().level.getBlockState(outline.pos())));
     }

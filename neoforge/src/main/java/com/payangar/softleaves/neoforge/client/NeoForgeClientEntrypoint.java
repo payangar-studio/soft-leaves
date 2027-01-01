@@ -15,8 +15,11 @@ import com.payangar.softleaves.foliage.TornLeaf;
 import com.payangar.softleaves.vendor.neoforge.NeoForgeConfigScreen;
 import com.payangar.softleaves.vendor.network.client.NeoForgeNetworkClient;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -26,13 +29,12 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
-import net.neoforged.neoforge.client.event.RegisterSpriteSourcesEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 /** NeoForge's client entrypoint, never loaded on a dedicated server. */
 @Mod(value = CommonEntrypoint.MOD_ID, dist = Dist.CLIENT)
@@ -40,8 +42,9 @@ public final class NeoForgeClientEntrypoint {
     public NeoForgeClientEntrypoint(IEventBus modBus, ModContainer container) {
         NeoForgeNetworkClient.register(CommonEntrypoint.NETWORK, modBus);
         NeoForgeConfigScreen.register(container);
-        modBus.addListener((RegisterParticleProvidersEvent event) ->
-                event.registerSpecial(TornLeaf.TYPE, TornLeafParticle::create));
+        ParticleProvider<BlockParticleOption> tornLeaf = TornLeafParticle::create;
+        modBus.addListener((RegisterEvent event) ->
+                event.register(ClientRegistries.PARTICLE_PROVIDER, TornLeaf.ID, () -> tornLeaf));
         registerMovingLeaves(modBus);
         registerInsideView(modBus);
         ClientEntrypoint.init();
@@ -49,8 +52,8 @@ public final class NeoForgeClientEntrypoint {
 
     private static void registerMovingLeaves(IEventBus modBus) {
         modBus.addListener((RegisterRenderPipelinesEvent event) -> {
-            FoliagePipeline pipeline = new FoliagePipeline(RenderPipelines.BLOCK_SNIPPET, RenderType::create);
-            pipeline.pipelines().forEach(event::registerPipeline);
+            FoliagePipeline pipeline = new FoliagePipeline(RenderType::create);
+            pipeline.pipelines().forEach(each -> event.registerStaticPipeline(each, RenderPassLayouts.COLOR_DEPTH));
             BlockFaces faces = BlockFaces::vanilla;
             MovingLeaves.INSTANCE.setDrawing(
                     pipeline, ModList.get().isLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
@@ -59,8 +62,8 @@ public final class NeoForgeClientEntrypoint {
         if (iris) {
             MovingLeaves.INSTANCE.setShaderPacks(new IrisShaderPacks());
         }
-        modBus.addListener((RegisterSpriteSourcesEvent event) ->
-                event.register(ThinnedLeaves.ID, new ThinnedLeaves(iris).codec()));
+        modBus.addListener((RegisterEvent event) -> event.register(
+                ClientRegistries.SPRITE_SOURCE_TYPE, ThinnedLeaves.ID, () -> new ThinnedLeaves(iris).codec()));
         modBus.addListener((ModelEvent.ModifyBakingResult event) -> event.getBakingResult()
                 .blockStateModels()
                 .replaceAll((state, model) ->
@@ -72,10 +75,10 @@ public final class NeoForgeClientEntrypoint {
     }
 
     private static void registerInsideView(IEventBus modBus) {
-        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerBelow(
-                VanillaGuiLayers.CAMERA_OVERLAYS,
+        modBus.addListener((RegisterHudLayersEvent event) -> event.registerBelow(
+                VanillaHudLayers.CAMERA_OVERLAYS,
                 LeafScreen.ID,
-                (graphics, frame) -> LeafScreen.INSTANCE.draw(graphics)));
+                LeafScreen.INSTANCE::draw));
         NeoForge.EVENT_BUS.addListener((ExtractBlockOutlineRenderStateEvent event) -> {
             if (EyesInFoliage.INSTANCE.hidesOutline(event.getBlockState())) {
                 event.setCanceled(true);

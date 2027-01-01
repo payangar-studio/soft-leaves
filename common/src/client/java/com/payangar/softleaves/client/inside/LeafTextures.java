@@ -9,12 +9,11 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.function.IntPredicate;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.ReloadableTexture;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.client.renderer.texture.TextureContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 
 /**
  * The textures of the leaves on the screen. The mod holds a sheet of shapes for each tree, painted in the
@@ -46,7 +45,7 @@ final class LeafTextures {
     private Identifier painted(String name, Identifier block, Painter painter) {
         Identifier id = id("painted/" + name + "/" + block.getNamespace() + "/" + block.getPath());
         if (registered.add(id)) {
-            Minecraft.getInstance().getTextureManager().registerAndLoad(id, new Painted(id, name, block, painter));
+            Minecraft.getInstance().getTextureManager().registerProvider(id, new Painted(name, block, painter));
         }
         return id;
     }
@@ -61,20 +60,19 @@ final class LeafTextures {
     }
 
     /** Vanilla paints it again with each reload of the resources. */
-    private static final class Painted extends ReloadableTexture {
+    private static final class Painted extends TextureProvider2d {
         private final String name;
         private final Identifier block;
         private final Painter painter;
 
-        Painted(Identifier id, String name, Identifier block, Painter painter) {
-            super(id);
+        Painted(String name, Identifier block, Painter painter) {
             this.name = name;
             this.block = block;
             this.painter = painter;
         }
 
         @Override
-        public TextureContents loadContents(ResourceManager resources) throws IOException {
+        public TextureContents prepareState(ResourceManager resources, Identifier id) throws IOException {
             // Vanilla's checkerboard for a missing texture would fill the screen: the oak's leaves instead.
             Identifier colours = block.withPath(path -> "textures/" + path + ".png");
             if (resources.getResource(colours).isEmpty()) {
@@ -178,7 +176,7 @@ final class LeafTextures {
     }
 
     private static int inPalette(int[] palette, float place) {
-        return palette.length == 0 ? -1 : palette[Mth.clamp((int) (place * palette.length), 0, palette.length - 1)];
+        return palette.length == 0 ? -1 : palette[Math.clamp((int) (place * palette.length), 0, palette.length - 1)];
     }
 
     /** A pixel by its column + 16 * its row: a resource pack may have larger textures, or animated ones. */

@@ -20,6 +20,7 @@ import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -342,6 +343,7 @@ public final class MovingLeaves {
                     .createCommandEncoder()
                     .createRenderPass(
                             () -> "Soft Leaves shadows",
+                            RenderPassLayouts.COLOR_DEPTH,
                             target.getColorTextureView(),
                             Optional.empty(),
                             target.getDepthTextureView(),

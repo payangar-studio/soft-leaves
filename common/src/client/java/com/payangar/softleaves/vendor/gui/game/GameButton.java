@@ -14,7 +14,7 @@ public abstract class GameButton extends Button {
     protected abstract void drawButton(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick);
 
     @Override
-    protected final void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        drawButton(g, mouseX, mouseY, partialTick);
+    protected final void extractContents(GuiGraphicsExtractor g) {
+        drawButton(g, g.mouseX(), g.mouseY(), g.partialTicks());
     }
 }

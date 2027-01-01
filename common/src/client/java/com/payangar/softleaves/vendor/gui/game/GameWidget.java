@@ -14,15 +14,7 @@ public abstract class GameWidget extends AbstractWidget {
     protected abstract void drawWidget(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick);
 
     @Override
-    protected final void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        drawWidget(g, mouseX, mouseY, partialTick);
-    }
-
-    /**
-     * Whether the widget takes the keys typed, so that no shortcut runs. The game asks it since
-     * 26.3, and not before.
-     */
-    public boolean capturesInput() {
-        return false;
+    protected final void extractWidgetRenderState(GuiGraphicsExtractor g) {
+        drawWidget(g, g.mouseX(), g.mouseY(), g.partialTicks());
     }
 }

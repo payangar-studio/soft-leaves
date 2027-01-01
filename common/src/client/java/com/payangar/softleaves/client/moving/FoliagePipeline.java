@@ -1,10 +1,13 @@
 package com.payangar.softleaves.client.moving;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
@@ -16,12 +19,15 @@ import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.function.BiFunction;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -55,23 +61,20 @@ public final class FoliagePipeline {
     private RenderType solid;
     private RenderType packCutout;
     private RenderType packSolid;
-    private SpringsTexture texture;
+    private TextureResources texture;
     private Vector3f packOrigin = new Vector3f();
     private GpuSampler copiedSampler;
     /** Read by the client gametests too. */
     GpuSampler blockSampler;
 
     /**
-     * Takes what vanilla keeps private and both loaders open.
-     *
-     * @param block {@code RenderPipelines.BLOCK_SNIPPET}
-     * @param renderTypes {@code RenderType.create}
+     * @param renderTypes {@code RenderType.create}, which vanilla keeps private and both loaders open
      */
-    public FoliagePipeline(RenderPipeline.Snippet block, BiFunction<String, RenderSetup, RenderType> renderTypes) {
-        cutoutPipeline = pipeline(block, "moving_foliage_cutout")
+    public FoliagePipeline(BiFunction<String, RenderSetup, RenderType> renderTypes) {
+        cutoutPipeline = pipeline("moving_foliage_cutout")
                 .withShaderDefine("ALPHA_CUTOUT", 0.5F)
                 .build();
-        solidPipeline = pipeline(block, "moving_foliage_solid").build();
+        solidPipeline = pipeline("moving_foliage_solid").build();
         this.renderTypes = renderTypes;
     }
 
@@ -109,19 +112,29 @@ public final class FoliagePipeline {
                 .createRenderSetup();
     }
 
-    private static RenderPipeline.Builder pipeline(RenderPipeline.Snippet block, String name) {
-        return RenderPipeline.builder(block)
+    /** As {@code RenderPipelines.block}, with the springs. */
+    private static RenderPipeline.Builder pipeline(String name) {
+        return RenderPipeline.builder()
+                .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+                .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                .withBindGroupLayout(BindGroupLayouts.FOG)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER2)
                 .withBindGroupLayout(BindGroupLayout.builder()
                         .withUniform(SPRINGS, UniformType.COMBINED_IMAGE_SAMPLER)
                         .build())
                 .withLocation(id("pipeline/" + name))
                 .withVertexShader(id("core/foliage"))
                 .withFragmentShader(id("core/foliage"))
-                .withColorTargetState(ColorTargetState.DEFAULT);
+                .withVertexBinding(0, DefaultVertexFormat.BLOCK)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .withColorTargetState(ColorTargetState.DEFAULT)
+                .withDepthStencilState(DepthStencilState.DEFAULT);
     }
 
     private RenderSetup.RenderSetupBuilder setup(RenderPipeline pipeline) {
-        return RenderSetup.builder(pipeline)
+        return RenderSetup.nonOitBuilder(pipeline)
                 .useLightmap()
                 .withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, () -> blockSampler);
     }
@@ -159,9 +172,13 @@ public final class FoliagePipeline {
         cutout = renderTypes.apply("moving_foliage_cutout", springsSetup(cutoutPipeline));
         solid = renderTypes.apply("moving_foliage_solid", springsSetup(solidPipeline));
         packCutout = renderTypes.apply(
-                "moving_foliage_pack_cutout", packSetup(RenderPipelines.CUTOUT_BLOCK));
+                "moving_foliage_pack_cutout", packSetup(vanilla(BlockRenderPipelineVariant.CUTOUT)));
         packSolid = renderTypes.apply(
-                "moving_foliage_pack_solid", packSetup(RenderPipelines.SOLID_BLOCK));
+                "moving_foliage_pack_solid", packSetup(vanilla(BlockRenderPipelineVariant.SOLID)));
+    }
+
+    private static RenderPipeline vanilla(BlockRenderPipelineVariant variant) {
+        return RenderPipelines.block(new RenderPipelines.BlockParameters(variant, null));
     }
 
     private static Identifier id(String path) {
@@ -181,8 +198,10 @@ public final class FoliagePipeline {
     /** Sends the springs and the view to the shaders, relative to the camera like the vertices. */
     private void upload(FoliageField field, EyesInFoliage eyes, Vec3 camera, @Nullable Vec3 body) {
         if (texture == null) {
-            texture = new SpringsTexture();
-            Minecraft.getInstance().getTextureManager().register(SPRINGS_TEXTURE, texture);
+            texture = springsTexture();
+            Minecraft.getInstance()
+                    .getTextureManager()
+                    .registerProvider(SPRINGS_TEXTURE, new ExternalTextureProvider(texture));
         }
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer data = stack.calloc(LINES * LINE_BYTES);
@@ -205,7 +224,7 @@ public final class FoliagePipeline {
             data.rewind();
             RenderSystem.getDevice()
                     .createCommandEncoder()
-                    .writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, TEXELS, LINES);
+                    .writeToTexture(texture.texture(), data, 0, 0, 0, 0, TEXELS, LINES);
         }
     }
 
@@ -213,13 +232,13 @@ public final class FoliagePipeline {
         return (float) Mth.positiveModulo(coordinate, PLACES);
     }
 
-    private static final class SpringsTexture extends AbstractTexture {
-        SpringsTexture() {
-            int usage = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
-            texture = RenderSystem.getDevice()
-                    .createTexture("Soft Leaves springs", usage, GpuFormat.RGBA32_FLOAT, TEXELS, LINES, 1, 1);
-            textureView = RenderSystem.getDevice().createTextureView(texture);
-            sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        }
+    private static TextureResources springsTexture() {
+        int usage = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
+        GpuTexture springs = RenderSystem.getDevice()
+                .createTexture("Soft Leaves springs", usage, GpuFormat.RGBA32_FLOAT, TEXELS, LINES, 1, 1);
+        return new TextureResources(
+                springs,
+                RenderSystem.getDevice().createTextureView(springs),
+                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
     }
 }

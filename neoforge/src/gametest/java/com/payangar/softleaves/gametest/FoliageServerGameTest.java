@@ -83,7 +83,7 @@ public final class FoliageServerGameTest {
     }
 
     private static ResourceKey<Consumer<GameTestHelper>> function(String name, Consumer<GameTestHelper> test) {
-        return FUNCTIONS.register(name, () -> test).getKey();
+        return FUNCTIONS.register(name, () -> test).key();
     }
 
     private static void register(RegisterGameTestsEvent event) {

@@ -1,13 +1,17 @@
 package com.payangar.softleaves.foliage;
 
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -27,31 +31,35 @@ final class FoliageEffects {
         if (speed <= MIN_SPEED) {
             return;
         }
-        rustle(level, entity.getRandom(), soundOf(state), pos, speed, entering);
+        rustle(level, entity.getRandom(), soundsOf(level, state), pos, speed, entering);
         shedLeaves(level, entity, movement);
     }
 
     /** Most leaves have the sounds of grass: their rustle would pass for footsteps. */
-    private static SoundType soundOf(BlockState leaves) {
-        SoundType own = leaves.getSoundType();
-        return own == SoundType.GRASS ? SoundType.CHERRY_LEAVES : own;
+    private static BlockSoundSet soundsOf(ServerLevel level, BlockState leaves) {
+        Optional<ResourceKey<BlockSoundSet>> own = leaves.getSounds();
+        return own.map(sounds -> sounds == BlockSoundSets.GRASS ? BlockSoundSets.CHERRY_LEAVES : sounds)
+                .flatMap(level.registryAccess()::get)
+                .map(Holder::value)
+                .orElse(BlockSoundSet.EMPTY);
     }
 
     private static void rustle(
-            ServerLevel level, RandomSource random, SoundType sound, BlockPos pos, double speed, boolean entering) {
-        SoundEvent event;
-        double volume;
+            ServerLevel level, RandomSource random, BlockSoundSet sounds, BlockPos pos, double speed, boolean entering) {
+        Optional<Holder<SoundEvent>> event;
+        float volume;
         if (entering && speed >= CRASH_SPEED) {
-            event = sound.getBreakSound();
-            volume = Math.min(1.0, 0.4 + speed * 0.2);
+            event = sounds.breakSound();
+            volume = (float) Math.min(1.0, 0.4 + speed * 0.2);
         } else if (random.nextFloat() < speed) {
-            event = sound.getStepSound();
-            volume = Math.min(0.55, 0.1 + speed * 0.35);
+            event = sounds.stepSound();
+            volume = (float) Math.min(0.55, 0.1 + speed * 0.35);
         } else {
             return;
         }
-        float pitch = sound.getPitch() * (0.9F + random.nextFloat() * 0.2F);
-        level.playSound(null, pos, event, SoundSource.BLOCKS, (float) volume, pitch);
+        float pitch = sounds.pitch() * (0.9F + random.nextFloat() * 0.2F);
+        event.ifPresent(
+                sound -> level.playSound(null, pos, sound.value(), SoundSource.BLOCKS, volume, pitch));
     }
 
     private static void shedLeaves(ServerLevel level, Entity entity, Vec3 movement) {

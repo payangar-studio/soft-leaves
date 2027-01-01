@@ -16,7 +16,6 @@
     "client.EntityRendererMixin",
     "client.LevelRendererAccessor",
     "client.LevelRendererMixin",
-    "client.ParticleEngineAccessor",
     "client.ParticleResourcesAccessor"
   ],
   "injectors": {

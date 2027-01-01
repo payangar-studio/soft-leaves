@@ -90,7 +90,7 @@ record FoliageView(
         float far = sight.length();
         float along = at.dot(sight) / far;
         float off = (float) Math.sqrt(Math.max(0.0F, at.lengthSquared() - along * along))
-                / (0.8F + 1.8F * Mth.clamp(along / far, 0.0F, 1.0F));
+                / (0.8F + 1.8F * Math.clamp(along / far, 0.0F, 1.0F));
         float left = Math.max(smoothstep(0.1F, 1.0F, off), smoothstep(far - 0.05F, far + 0.5F, along));
         return Mth.lerp(opening, 1.0F, left);
     }
@@ -117,6 +117,6 @@ record FoliageView(
     }
 
     private static float smoothstep(float from, float to, float value) {
-        return Mth.smoothstep(Mth.clamp((value - from) / (to - from), 0.0F, 1.0F));
+        return Mth.smoothstep(Math.clamp((value - from) / (to - from), 0.0F, 1.0F));
     }
 }
