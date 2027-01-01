@@ -14,30 +14,25 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Complements the pass-through {@code LeavesBlockMixin} answers on the block
- * itself, for the callers that reach this iterator with a context carrying no
- * mover and would therefore be told foliage is solid. Particle collision is the
- * one that matters: it queries with a bare context, so leaves flung inside a
- * canopy would freeze against it.
- * <p>
- * This is deliberately not the primary mechanism. Optimisation mods replace
- * vanilla's collision path with their own sweeper, which never reaches this call
- * site, so foliage has to be passable on the block or it is not passable at all
- * for them.
+ * Completes {@link LeavesBlockMixin} for the movers that query collisions without naming
+ * themselves, which the block takes for a question about its shape. Particles do: without this,
+ * the leaves flung inside a canopy would freeze against it.
  */
 @Mixin(BlockCollisions.class)
-public abstract class BlockCollisionsMixin {
-
+abstract class BlockCollisionsMixin {
     @WrapOperation(
-        method = "computeNext",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/world/phys/shapes/CollisionContext;getCollisionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/CollisionGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;"
-        )
-    )
+            method = "computeNext",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/phys/shapes/CollisionContext;getCollisionShape(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/CollisionGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;"))
     private VoxelShape softleaves$passThroughLeaves(
-        CollisionContext context, BlockState state, CollisionGetter level, BlockPos pos, Operation<VoxelShape> original
-    ) {
+            CollisionContext context,
+            BlockState state,
+            CollisionGetter level,
+            BlockPos pos,
+            Operation<VoxelShape> original) {
         return state.getBlock() instanceof LeavesBlock ? Shapes.empty() : original.call(context, state, level, pos);
     }
 }

@@ -1,0 +1,8 @@
+{
+  "soft_leaves.config.resistance": "Resistance",
+  "soft_leaves.config.resistance.tooltip": "How hard foliage slows down whatever moves through it. 0: not at all, 1: default.",
+  "soft_leaves.config.moving_foliage": "Moving Foliage",
+  "soft_leaves.config.moving_foliage.tooltip": "Foliage opens around whatever goes through it, and swings back behind it.",
+  "soft_leaves.config.leaves_on_screen": "Leaves on Screen",
+  "soft_leaves.config.leaves_on_screen.tooltip": "With your head in foliage, leaves cover the edges of the screen and brush past as you move."
+}
