@@ -1,16 +1,22 @@
 package com.payangar.softleaves.client.moving;
 
+import com.mojang.blaze3d.pipeline.PipelineCache;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
 import com.payangar.softleaves.client.Shots;
 import com.payangar.softleaves.mixin.client.LevelRendererAccessor;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.core.BlockPos;
 
 /**
@@ -34,6 +40,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         this.context = context;
+        aReloadBuildsThePipelines();
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             this.world = world;
             // The vignette follows the light for a while.
@@ -79,6 +86,27 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
             aFrozenArrowLeavesThemStill();
             context.runOnClient(client -> client.gui.hud.toggle());
         }
+    }
+
+    /** Or the game would stop to build them as the first leaves move. Only the cache tells, and it is private. */
+    private void aReloadBuildsThePipelines() {
+        CompletableFuture<Void> reload = context.computeOnClient(Minecraft::reloadResourcePacks);
+        context.waitFor(client -> reload.isDone());
+        boolean built = context.computeOnClient(client -> {
+            try {
+                Field current = RenderSystem.class.getDeclaredField("currentPipelineCache");
+                Field pipelines = PipelineCache.class.getDeclaredField("cache");
+                current.setAccessible(true);
+                pipelines.setAccessible(true);
+                Map<?, ?> cache = (Map<?, ?>) pipelines.get(current.get(null));
+                return MovingLeaves.INSTANCE.pipeline.pipelines().stream()
+                        .map(each -> new PipelineCache.Key(each, RenderPassLayouts.COLOR_DEPTH.subpass(0)))
+                        .allMatch(cache::containsKey);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        });
+        check(built, "the pipelines are left for the first leaves that move");
     }
 
     private void leavesOutOfTheMeshLookTheSame(String scene) {

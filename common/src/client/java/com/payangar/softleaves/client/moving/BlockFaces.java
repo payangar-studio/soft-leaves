@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -47,7 +48,7 @@ public interface BlockFaces {
                                         z + quad.position(i).z(),
                                         UVPair.unpackU(quad.packedUV(i)),
                                         UVPair.unpackV(quad.packedUV(i)),
-                                        shading.getColor(i),
+                                        ARGB.scaleRGB(shading.getColor(), shading.getBrightness(i)),
                                         shading.getLightCoordsWithEmission(i, quad.materialInfo().lightEmission()));
                             }
                         },

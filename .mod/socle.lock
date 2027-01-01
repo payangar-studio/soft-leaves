@@ -222,22 +222,22 @@ kind = "file"
 
 [[files]]
 path = "common/src/client/java/com/payangar/softleaves/vendor/gui/game/Game.java"
-sha256 = "8db6adb9fa1979832068ba0b03edade0b726d97152282f14a50779e68173e92e"
+sha256 = "a354cd1b467073ae2dc41e09e90cbdab0ab5b4c6aaad19bce3cbd41f4fbbaac6"
 kind = "file"
 
 [[files]]
 path = "common/src/client/java/com/payangar/softleaves/vendor/gui/game/GameButton.java"
-sha256 = "825c89df3c552b0b9188146a6fa9f969a7b70780ab069d0b034cf3f0881ccaf5"
+sha256 = "f24c9317976229d2da4458ac73377e3507cde381bf6c01ab0abbe5a34387ab4b"
 kind = "file"
 
 [[files]]
 path = "common/src/client/java/com/payangar/softleaves/vendor/gui/game/GameScreen.java"
-sha256 = "ed9c1f3e4371511bca8331cc4a4d8fda30ff47cdef7371575b8adb6b415c1aca"
+sha256 = "14db2fdaa8ef1718bd35286057b994585a0bf16117d82af526209f2958fb9192"
 kind = "file"
 
 [[files]]
 path = "common/src/client/java/com/payangar/softleaves/vendor/gui/game/GameWidget.java"
-sha256 = "466c44bb9b4f3baf18c73ecbd9018fc6879c67c8a28bd8be7c1c83d9e4255e73"
+sha256 = "7497f6309d1383ff6a53d60e1fb77248d250c7c3d1ad1b29d578a87efa68ee2c"
 kind = "file"
 
 [[files]]

@@ -163,7 +163,7 @@ public final class FoliageSight {
         for (Long2IntMap.Entry entry : foliages.long2IntEntrySet()) {
             float wanted = entered[entry.getIntValue()] ? 1.0F : 0.0F;
             float opening = openings.get(entry.getLongKey());
-            openings.put(entry.getLongKey(), Mth.clamp(wanted, opening - most, opening + most));
+            openings.put(entry.getLongKey(), Math.clamp(wanted, opening - most, opening + most));
         }
     }
 
@@ -186,7 +186,7 @@ public final class FoliageSight {
                 continue;
             }
             BlockPos pos = BlockPos.of(packed);
-            double part = Mth.clamp(Vec3.atCenterOf(pos).subtract(eyes).dot(sight) / squared, 0.0, 1.0);
+            double part = Math.clamp(Vec3.atCenterOf(pos).subtract(eyes).dot(sight) / squared, 0.0, 1.0);
             double within = WIDTH + WIDENING * part + (far ? FAR_SLACK : SLACK) + slack;
             if (FoliageSearch.squaredDistance(pos, eyes.add(sight.scale(part))) < within * within) {
                 into.add(packed);

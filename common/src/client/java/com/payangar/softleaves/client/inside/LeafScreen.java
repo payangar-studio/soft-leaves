@@ -6,7 +6,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -100,7 +100,7 @@ public final class LeafScreen {
         graphics.fill(0, 0, width, height, ARGB.color(Math.round(255.0F * 0.25F * dark), 0));
         // As vanilla's: the brighter the colour, the darker the edges.
         int edges = ARGB.colorFromFloat(1.0F, 0.8F * dark, 0.8F * dark, 0.8F * dark);
-        graphics.blit(RenderPipelines.VIGNETTE, SHADOW, 0, 0, 0.0F, 0.0F, width, height, width, height, edges);
+        graphics.blit(GuiPipeline.VIGNETTE, SHADOW, 0, 0, 0.0F, 0.0F, width, height, width, height, edges);
     }
 
     private void findLeaves(Minecraft minecraft, BlockPos pos) {
@@ -122,7 +122,7 @@ public final class LeafScreen {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         graphics.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 textures.vignette(leaves),
                 0,
                 0,
@@ -146,7 +146,7 @@ public final class LeafScreen {
             graphics.pose().rotate(leaf.angle());
             graphics.pose().scale(scale, scale);
             graphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     texture,
                     -LEAF / 2,
                     -LEAF / 2,

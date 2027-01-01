@@ -207,7 +207,7 @@ final class FoliageField {
     }
 
     private static float closeness(Spring spring, Vec3 feet) {
-        return Mth.clamp(1.0F - (float) spring.at.distanceTo(feet) / (2.0F * SPACING), 0.0F, 1.0F);
+        return Math.clamp(1.0F - (float) spring.at.distanceTo(feet) / (2.0F * SPACING), 0.0F, 1.0F);
     }
 
     private static float force(float speed) {
@@ -230,7 +230,7 @@ final class FoliageField {
         Vector3f push = new Vector3f();
         for (Spring spring : springs) {
             Vec3 offset = point.subtract(spring.at);
-            push.set(offset.x, offset.y - Mth.clamp(offset.y, 0.0, spring.height), offset.z);
+            push.set(offset.x, offset.y - Math.clamp(offset.y, 0.0, spring.height), offset.z);
             float squared = push.lengthSquared();
             float reach = spring.radius * spring.radius;
             if (squared < reach) {

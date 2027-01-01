@@ -24,14 +24,14 @@ public final class Game {
      * mouseY} are those the caller was given: the game may read them from {@code g} instead.
      */
     public static void draw(AbstractWidget widget, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        widget.extractRenderState(g, mouseX, mouseY, partialTick);
+        widget.extractRenderState(g);
     }
 
     public static boolean isVisible(AbstractWidget widget) {
-        return widget.visible;
+        return widget.isVisible();
     }
 
     public static void setVisible(AbstractWidget widget, boolean visible) {
-        widget.visible = visible;
+        widget.setVisible(visible);
     }
 }

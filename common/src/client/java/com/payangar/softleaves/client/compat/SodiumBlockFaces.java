@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -76,6 +75,6 @@ public record SodiumBlockFaces(BlockFaces flat) implements BlockFaces {
     }
 
     private static int retintChannel(int shaded, int from, int to) {
-        return from == 0 ? shaded : Mth.clamp(Math.round((float) shaded * to / from), 0, 255);
+        return from == 0 ? shaded : Math.clamp(Math.round((float) shaded * to / from), 0, 255);
     }
 }

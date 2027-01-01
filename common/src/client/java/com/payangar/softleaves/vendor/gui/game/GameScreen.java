@@ -22,16 +22,20 @@ public abstract class GameScreen extends Screen {
     /** Draws the screen's widgets. Unless {@code hoverable}, none sees the mouse. */
     protected final void drawWidgets(
             GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, boolean hoverable) {
-        super.extractRenderState(g, hoverable ? mouseX : -1, hoverable ? mouseY : -1, partialTick);
+        if (hoverable) {
+            super.extractRenderState(g);
+        } else {
+            g.extractWithoutMouse(() -> super.extractRenderState(g));
+        }
     }
 
     @Override
-    public final void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        drawBackground(g, mouseX, mouseY, partialTick);
+    public final void extractBackground(GuiGraphicsExtractor g) {
+        drawBackground(g, g.mouseX(), g.mouseY(), g.partialTicks());
     }
 
     @Override
-    public final void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        drawScreen(g, mouseX, mouseY, partialTick);
+    public final void extractRenderState(GuiGraphicsExtractor g) {
+        drawScreen(g, g.mouseX(), g.mouseY(), g.partialTicks());
     }
 }
