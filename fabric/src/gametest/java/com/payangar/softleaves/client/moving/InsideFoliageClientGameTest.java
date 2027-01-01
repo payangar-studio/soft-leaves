@@ -21,6 +21,9 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
     /** How many pixels may change between two screenshots of a heap that comes to rest: far fewer than a leaf covers. */
     private static final int AT_REST = 10;
 
+    /** How many pixels may differ between leaves in the mesh and out of it: Sodium rounds its vertices. */
+    private static final int FEW = 200;
+
     private ClientGameTestContext context;
     private TestSingleplayerContext world;
 
@@ -53,6 +56,7 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
             theWayInOnlyGoesDarker("oak");
             theWayInOnlyGoesDarker("cherry");
             theBodyIsSeenThroughFoliage();
+            leavesNotEnteredDoNotChange();
         }
     }
 
@@ -129,6 +133,35 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
         int hidden = Shots.differences(SHADE, expected, Shots.middle(hedge, 0.06));
         check(hidden < area(expected) / 5, "leaves hide " + hidden + " of " + area(expected) + " pixels of the body");
         context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+    }
+
+    /** Neither those across a gap of air, whatever the ones behind the eyes, nor those passed under. */
+    private void leavesNotEnteredDoNotChange() {
+        // Lit the same with the leaves behind and without, and moved by nothing.
+        run(
+                "fill -10 98 -10 10 110 14 stone hollow",
+                "effect give @p night_vision infinite 0 true",
+                "fill -4 99 2 4 105 5 oak_leaves[persistent=true]",
+                "tp @p 0.5 99 1.1 0 0");
+        context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, false));
+        settle();
+        BufferedImage alone = Shots.take(context, "gap_alone");
+        run("fill -4 99 -4 4 105 0 oak_leaves[persistent=true]");
+        settle();
+        int changed = Shots.differences(SHADE, alone, Shots.take(context, "gap_leaves_behind"));
+
+        run(
+                "fill -4 99 -4 4 105 5 air",
+                "fill -4 101 -4 4 103 4 oak_leaves[persistent=true]",
+                "tp @p 0.5 99 0.5 0 -90");
+        settle();
+        Shots.take(context, "under_leaves");
+        float heap = context.computeOnClient(client -> EyesInFoliage.INSTANCE.heap());
+        float glow = context.computeOnClient(client -> EyesInFoliage.INSTANCE.glow());
+        context.runOnClient(client -> ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.MOVING_FOLIAGE, true));
+        check(
+                changed <= FEW && heap == 0.0F && glow == 0.0F,
+                changed + " pixels change across a gap; under leaves, heap " + heap + " and glow " + glow);
     }
 
     private float opening(BlockPos pos) {
