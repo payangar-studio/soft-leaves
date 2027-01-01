@@ -153,7 +153,8 @@ final class FoliageMovers {
         Vec3 at = body.getCenter().add(projectile.getPosition(partial).subtract(projectile.position()));
         Vec3 last = passed.put(projectile, at);
         if (last == null) {
-            return;
+            // Its first frame shows it some way into its tick already.
+            last = body.getCenter().subtract(speedOf(projectile));
         }
         Vec3 way = at.subtract(last);
         Vec3 speed = speedOf(projectile).scale(TICKS_PER_SECOND);

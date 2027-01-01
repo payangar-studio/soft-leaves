@@ -1,5 +1,6 @@
 package com.payangar.softleaves.foliage;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.server.level.ServerLevel;
@@ -21,14 +22,15 @@ final class FoliageEffects {
 
     private FoliageEffects() {}
 
+    /** @param steps the movements the entity made this tick, in order */
     static void play(
-            ServerLevel level, Entity entity, BlockState state, BlockPos pos, Vec3 movement, boolean entering) {
-        double speed = movement.length();
+            ServerLevel level, Entity entity, BlockState state, BlockPos pos, List<Vec3> steps, boolean entering) {
+        double speed = steps.stream().mapToDouble(Vec3::length).max().orElse(0.0);
         if (speed <= MIN_SPEED) {
             return;
         }
         rustle(level, entity.getRandom(), soundOf(state), pos, speed, entering);
-        shedLeaves(level, entity, movement);
+        shedLeaves(level, entity, steps);
     }
 
     /** Most leaves have the sounds of grass: their rustle would pass for footsteps. */
@@ -54,9 +56,9 @@ final class FoliageEffects {
         level.playSound(null, pos, event, SoundSource.BLOCKS, (float) volume, pitch);
     }
 
-    private static void shedLeaves(ServerLevel level, Entity entity, Vec3 movement) {
+    private static void shedLeaves(ServerLevel level, Entity entity, List<Vec3> steps) {
         for (FoliageShedding.Leaf leaf :
-                FoliageShedding.shed(level, FoliageShedding.tearingBodyOf(entity), movement, entity.getRandom())) {
+                FoliageShedding.shed(level, FoliageShedding.tearingBodyOf(entity), steps, entity.getRandom())) {
             Vec3 at = leaf.position();
             Vec3 velocity = leaf.velocity();
             // A count of 0 sends one particle with this velocity.
