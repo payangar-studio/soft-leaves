@@ -57,7 +57,7 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             this.world = world;
             context.runOnClient(client -> {
-                client.gui.hud.toggle();
+                client.options.hideGui = !client.options.hideGui;
                 ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.LEAVES_ON_SCREEN, false);
             });
             run(
@@ -81,7 +81,7 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
         } finally {
             usePack(false);
             context.runOnClient(client -> {
-                client.gui.hud.toggle();
+                client.options.hideGui = !client.options.hideGui;
                 ClientEntrypoint.SETTINGS.values().set(CommonEntrypoint.LEAVES_ON_SCREEN, true);
             });
         }
@@ -175,7 +175,7 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
     private void settle() {
         context.waitTicks(40);
         if (world != null && context.computeOnClient(client -> client.level != null)) {
-            world.getConnection().waitForChunksRender();
+            world.getClientLevel().waitForChunksRender();
         }
     }
 

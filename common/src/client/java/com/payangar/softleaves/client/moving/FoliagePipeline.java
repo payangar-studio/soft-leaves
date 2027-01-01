@@ -1,14 +1,13 @@
 package com.payangar.softleaves.client.moving;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
-import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.TextureFormat;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.inside.EyesInFoliage;
 import com.payangar.softleaves.mixin.client.LevelRendererAccessor;
@@ -42,8 +41,10 @@ public final class FoliagePipeline {
     /** A first line holds their number and the view, then each spring has its own. */
     private static final int LINES = 1 + FoliageField.MAX_SPRINGS;
 
-    private static final int TEXELS = 4;
-    private static final int LINE_BYTES = TEXELS * 4 * Float.BYTES;
+    /** No texture holds floats here: each texel carries the four bytes of one, which the shader puts together. */
+    private static final int TEXELS = 16;
+
+    private static final int LINE_BYTES = TEXELS * Float.BYTES;
 
     /** The shader gives each place in the world its own offset, over this many blocks. */
     private static final double PLACES = 64.0;
@@ -111,9 +112,7 @@ public final class FoliagePipeline {
 
     private static RenderPipeline.Builder pipeline(RenderPipeline.Snippet block, String name) {
         return RenderPipeline.builder(block)
-                .withBindGroupLayout(BindGroupLayout.builder()
-                        .withUniform(SPRINGS, UniformType.COMBINED_IMAGE_SAMPLER)
-                        .build())
+                .withSampler(SPRINGS)
                 .withLocation(id("pipeline/" + name))
                 .withVertexShader(id("core/foliage"))
                 .withFragmentShader(id("core/foliage"))
@@ -205,7 +204,7 @@ public final class FoliagePipeline {
             data.rewind();
             RenderSystem.getDevice()
                     .createCommandEncoder()
-                    .writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, TEXELS, LINES);
+                    .writeToTexture(texture.getTexture(), data, NativeImage.Format.RGBA, 0, 0, 0, 0, TEXELS, LINES);
         }
     }
 
@@ -217,7 +216,7 @@ public final class FoliagePipeline {
         SpringsTexture() {
             int usage = GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING;
             texture = RenderSystem.getDevice()
-                    .createTexture("Soft Leaves springs", usage, GpuFormat.RGBA32_FLOAT, TEXELS, LINES, 1, 1);
+                    .createTexture("Soft Leaves springs", usage, TextureFormat.RGBA8, TEXELS, LINES, 1, 1);
             textureView = RenderSystem.getDevice().createTextureView(texture);
             sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
         }

@@ -11,12 +11,12 @@ public final class Game {
 
     /** The screen shown, or {@code null} in the game. */
     public static Screen screen() {
-        return Minecraft.getInstance().gui.screen();
+        return Minecraft.getInstance().screen;
     }
 
     /** Shows {@code screen}, or the game for {@code null}. */
     public static void setScreen(Screen screen) {
-        Minecraft.getInstance().gui.setScreen(screen);
+        Minecraft.getInstance().setScreen(screen);
     }
 
     /**

@@ -117,6 +117,6 @@ record FoliageView(
     }
 
     private static float smoothstep(float from, float to, float value) {
-        return Mth.smoothstep(Mth.clamp((value - from) / (to - from), 0.0F, 1.0F));
+        return (float) Mth.smoothstep(Mth.clamp((value - from) / (to - from), 0.0F, 1.0F));
     }
 }

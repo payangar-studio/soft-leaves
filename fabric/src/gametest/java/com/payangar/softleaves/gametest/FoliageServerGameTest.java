@@ -25,7 +25,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
@@ -51,8 +51,8 @@ public class FoliageServerGameTest {
         for (int y = 2; y <= 4; y++) {
             helper.setBlock(new BlockPos(1, y, 1), LEAVES);
         }
-        Pig inLeaves = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 6.0, 1.5));
-        Pig inAir = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(5.5, 6.0, 1.5));
+        Pig inLeaves = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(1.5, 6.0, 1.5));
+        Pig inAir = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(5.5, 6.0, 1.5));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(inAir.onGround(), "the pig in the air has not landed"))
                 .thenExecute(() -> helper.assertFalse(inLeaves.onGround(), "the canopy did not slow the fall"))
@@ -73,7 +73,7 @@ public class FoliageServerGameTest {
                 helper.setBlock(new BlockPos(x, y, 3), LEAVES);
             }
         }
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(3.5, 1.0, 1.5));
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 1.0, 1.5));
         helper.walkTo(pig, new BlockPos(3, 1, 6), 1.0F).thenSucceed();
     }
 
@@ -99,7 +99,7 @@ public class FoliageServerGameTest {
         for (int y = 1; y <= 4; y++) {
             helper.setBlock(new BlockPos(1, y, 1), LEAVES);
         }
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 1.0, 1.5));
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(1.5, 1.0, 1.5));
         double ground = helper.absolutePos(new BlockPos(1, 1, 1)).getY();
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(pig.onGround(), "the pig has not settled"))
@@ -126,7 +126,7 @@ public class FoliageServerGameTest {
                     new BlockPos(1, y, 1), leaves.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
         }
         BlockPos middle = helper.absolutePos(new BlockPos(1, 2, 1));
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(1.5, 2.0, 1.5));
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(1.5, 2.0, 1.5));
         List<String> heard = new ArrayList<>();
         ServerPlayer listener = listenerAt(helper, middle, heard);
         helper.onEachTick(() -> pig.setDeltaMovement(0.0, pig.getY() > middle.getY() ? -0.4 : 0.4, 0.0));
@@ -268,7 +268,7 @@ public class FoliageServerGameTest {
             helper.setBlock(pos, LEAVES);
         }
         Vec3 movement = new Vec3(2.0, -0.4, 2.0);
-        Arrow arrow = helper.spawn(EntityTypes.ARROW, new Vec3(3.6, 2.5, 4.4));
+        Arrow arrow = helper.spawn(EntityType.ARROW, new Vec3(3.6, 2.5, 4.4));
         arrow.setNoGravity(true);
         List<Leaf> leaves = shedOften(helper, FoliageShedding.bodyOf(arrow), movement);
         arrow.discard();
@@ -311,7 +311,7 @@ public class FoliageServerGameTest {
             helper.setBlock(pos, LEAVES);
         }
         Vec3 shot = new Vec3(0.0, 0.4, 2.0);
-        Arrow arrow = helper.spawn(EntityTypes.ARROW, new Vec3(3.5, 3.0, 0.8));
+        Arrow arrow = helper.spawn(EntityType.ARROW, new Vec3(3.5, 3.0, 0.8));
         arrow.setNoGravity(true);
         arrow.setDeltaMovement(shot);
         helper.runAfterDelay(4, () -> {
@@ -377,7 +377,7 @@ public class FoliageServerGameTest {
         for (BlockPos pos : BlockPos.betweenClosed(2, 2, 2, 5, 2, 5)) {
             helper.setBlock(pos, LEAVES);
         }
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(4.0, 2.9, 4.0));
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(4.0, 2.9, 4.0));
         Vec3 fall = new Vec3(0.0, -0.6, 0.0);
         int upright = shedOften(helper, FoliageShedding.tearingBodyOf(pig), fall).size();
         pig.setShiftKeyDown(true);
@@ -405,7 +405,7 @@ public class FoliageServerGameTest {
     }
 
     private static Arrow shoot(GameTestHelper helper, Vec3 at, double speed) {
-        Arrow arrow = helper.spawn(EntityTypes.ARROW, at);
+        Arrow arrow = helper.spawn(EntityType.ARROW, at);
         arrow.setNoGravity(true);
         arrow.setDeltaMovement(0.0, 0.0, speed);
         return arrow;

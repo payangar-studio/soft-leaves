@@ -61,10 +61,10 @@ public final class EyesInFoliage {
      */
     public void advance(FoliageSearch foliage, Vec3 eyes, float speed, float seconds) {
         float depth = foliage.depthOf(eyes);
-        float in = Mth.smoothstep(Math.min(1.0F, depth / ENTRY_DEPTH));
+        float in = (float) Mth.smoothstep(Math.min(1.0F, depth / ENTRY_DEPTH));
         float near = 1.0F;
         if (depth == 0.0F) {
-            near = Mth.smoothstep(1.0F - (float) foliage.distanceTo(eyes, LIT_FROM) / LIT_FROM);
+            near = (float) Mth.smoothstep(1.0F - (float) foliage.distanceTo(eyes, LIT_FROM) / LIT_FROM);
         }
         entered = follow(entered, in, seconds, ENTRY_SECONDS);
         deep = follow(deep, Math.min(1.0F, depth / FoliageShade.DARK_DEPTH), seconds, DEPTH_SECONDS);

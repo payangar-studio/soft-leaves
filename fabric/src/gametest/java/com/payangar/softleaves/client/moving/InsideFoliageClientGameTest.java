@@ -160,7 +160,7 @@ public class InsideFoliageClientGameTest implements FabricClientGameTest {
 
     private void settle() {
         context.waitTicks(40);
-        world.getConnection().waitForChunksRender();
+        world.getClientLevel().waitForChunksRender();
     }
 
     private static int pink(BufferedImage image) {

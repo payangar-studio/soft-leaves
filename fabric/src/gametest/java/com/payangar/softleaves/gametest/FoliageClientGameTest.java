@@ -31,12 +31,12 @@ public class FoliageClientGameTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getConnection().waitForChunksRender();
+            world.getClientLevel().waitForChunksRender();
             float inAir = fieldOfView(context);
 
             world.getServer().runCommand("execute at @p run setblock ~ ~1 ~ oak_leaves[persistent=true]");
             context.waitTicks(20);
-            world.getConnection().waitForChunksRender();
+            world.getClientLevel().waitForChunksRender();
 
             check(fieldOfView(context) < inAir, "the view does not narrow in foliage");
             check(

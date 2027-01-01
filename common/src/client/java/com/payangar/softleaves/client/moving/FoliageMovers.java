@@ -141,7 +141,7 @@ final class FoliageMovers {
                         radiusOf(box),
                         speed,
                         momentum,
-                        Mth.smoothstep((float) Math.min(1.0, depth / FULL_DEPTH))));
+                        (float) Mth.smoothstep((float) Math.min(1.0, depth / FULL_DEPTH))));
             }
         }
         field.advance(pushers, seconds);

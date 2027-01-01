@@ -9,10 +9,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -42,14 +41,14 @@ public final class FoliageServerGameTest {
 
     private static void fallsThroughLeaves(GameTestHelper helper) {
         placeLeaves(helper, 2, 2);
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(0.5, 4.0, 0.5));
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(0.5, 4.0, 0.5));
         helper.succeedWhen(() -> helper.assertTrue(
                 pig.onGround() && pig.getY() < heightOf(helper, 2), "the pig has not come through"));
     }
 
     private static void jumpsInsideLeaves(GameTestHelper helper) {
         placeLeaves(helper, 1, 4);
-        Pig pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(0.5, 1.0, 0.5));
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(0.5, 1.0, 0.5));
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(pig.onGround(), "the pig has not settled"))
                 .thenExecute(() -> pig.setDeltaMovement(0.0, 0.42, 0.0))
@@ -60,7 +59,7 @@ public final class FoliageServerGameTest {
 
     private static void arrowGoesThroughLeaves(GameTestHelper helper) {
         placeLeaves(helper, 2, 3);
-        Arrow arrow = helper.spawn(EntityTypes.ARROW, new Vec3(0.5, 5.0, 0.5));
+        Arrow arrow = helper.spawn(EntityType.ARROW, new Vec3(0.5, 5.0, 0.5));
         arrow.setDeltaMovement(0.0, -2.0, 0.0);
         helper.succeedWhen(() -> {
             helper.assertTrue(arrow.getY() < heightOf(helper, 2), "the arrow has not come through");
@@ -97,7 +96,6 @@ public final class FoliageServerGameTest {
                             // closed by barriers right above.
                             new TestData<>(
                                     environment,
-                                    Level.OVERWORLD,
                                     Identifier.withDefaultNamespace("empty"),
                                     100,
                                     0,

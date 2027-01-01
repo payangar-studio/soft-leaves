@@ -37,7 +37,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             this.world = world;
             // The vignette follows the light for a while.
-            context.runOnClient(client -> client.gui.hud.toggle());
+            context.runOnClient(client -> client.options.hideGui = !client.options.hideGui);
             run(
                     "gamerule send_command_feedback false",
                     "gamerule spawn_mobs false",
@@ -77,7 +77,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
             leavesMoveAroundABody();
             anArrowShakesLeavesAllAlongItsWay();
             aFrozenArrowLeavesThemStill();
-            context.runOnClient(client -> client.gui.hud.toggle());
+            context.runOnClient(client -> client.options.hideGui = !client.options.hideGui);
         }
     }
 
@@ -194,7 +194,7 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
 
     private void settle() {
         context.waitTicks(30);
-        world.getConnection().waitForChunksRender();
+        world.getClientLevel().waitForChunksRender();
     }
 
     private BufferedImage shot(String name) {

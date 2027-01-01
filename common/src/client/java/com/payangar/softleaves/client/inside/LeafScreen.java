@@ -66,11 +66,11 @@ public final class LeafScreen {
         EyesInFoliage eyes = EyesInFoliage.INSTANCE;
         boolean shown = ClientEntrypoint.SETTINGS.values().get(CommonEntrypoint.LEAVES_ON_SCREEN);
         // NeoForge draws its layers with the interface hidden too.
-        if (minecraft.level == null || !EyesInFoliage.isFirstPerson() || minecraft.gui.hud.isHidden()) {
+        if (minecraft.level == null || !EyesInFoliage.isFirstPerson() || minecraft.options.hideGui) {
             brushing.clear();
             return;
         }
-        Camera camera = minecraft.gameRenderer.mainCamera();
+        Camera camera = minecraft.gameRenderer.getMainCamera();
         float aspect = (float) graphics.guiWidth() / graphics.guiHeight();
         float amount = eyes.entered() > 0.5F ? Math.min(1.0F, 2.0F * eyes.parting()) : 0.0F;
         // Out of foliage as well: it follows the eyes from one frame to the next.

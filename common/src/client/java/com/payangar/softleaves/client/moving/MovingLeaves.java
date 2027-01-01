@@ -1,10 +1,10 @@
 package com.payangar.softleaves.client.moving;
 
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.commands.RenderPass;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
 import com.payangar.softleaves.client.foliage.FoliageSearch;
@@ -14,17 +14,13 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import java.util.Optional;
-import java.util.OptionalDouble;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
-import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
@@ -87,7 +83,7 @@ public final class MovingLeaves {
     private ShaderPacks shaderPacks = ShaderPacks.NONE;
     /** Whether the quads kept hold the ambient occlusion apart. */
     private boolean separateOcclusion;
-    private StagedVertexBuffer shadowBuffer;
+    private ByteBufferBuilder shadowBytes;
     private BlockFaces faces;
     FoliagePipeline pipeline;
     private ClientLevel level;
@@ -144,7 +140,7 @@ public final class MovingLeaves {
             return;
         }
         ticks++;
-        Vec3 camera = minecraft.gameRenderer.mainCamera().position();
+        Vec3 camera = minecraft.gameRenderer.getMainCamera().position();
         eyesSpeed = camera.distanceTo(lastEyes) > EYES_JUMP ? Vec3.ZERO : camera.subtract(lastEyes);
         lastEyes = camera;
         if (ClientEntrypoint.SETTINGS.values().get(CommonEntrypoint.MOVING_FOLIAGE)) {
@@ -175,7 +171,7 @@ public final class MovingLeaves {
     /** In third person, the middle of the body the camera follows. */
     private static @Nullable Vec3 bodyInSight(Minecraft minecraft) {
         Entity body = minecraft.getCameraEntity();
-        if (body == null || !minecraft.gameRenderer.mainCamera().isDetached()) {
+        if (body == null || !minecraft.gameRenderer.getMainCamera().isDetached()) {
             return null;
         }
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
@@ -222,7 +218,7 @@ public final class MovingLeaves {
 
     private static void buildAgain(long section) {
         Minecraft.getInstance()
-                .levelExtractor
+                .levelRenderer
                 .setSectionDirty(SectionPos.x(section), SectionPos.y(section), SectionPos.z(section));
     }
 
@@ -251,7 +247,7 @@ public final class MovingLeaves {
         if (!minecraft.isPaused()) {
             movers.push(field, minecraft.getDeltaTracker(), seconds);
         }
-        Vec3 camera = minecraft.gameRenderer.mainCamera().position();
+        Vec3 camera = minecraft.gameRenderer.getMainCamera().position();
         Vec3 body = bodyInSight(minecraft);
         float speed = minecraft.player == null
                 ? 0.0F
@@ -317,12 +313,11 @@ public final class MovingLeaves {
         }
         pipeline.followTerrainSampler();
         pipeline.placePack(camera);
-        if (shadowBuffer == null) {
-            shadowBuffer = new StagedVertexBuffer(() -> "Soft Leaves shadows", SHADOW_BYTES);
+        if (shadowBytes == null) {
+            shadowBytes = new ByteBufferBuilder(SHADOW_BYTES);
         }
         RenderType renderType = pipeline.packRenderType(false);
-        StagedVertexBuffer.Draw draw = shadowBuffer.appendDraw(renderType.format(), renderType.primitiveTopology());
-        VertexConsumer builder = shadowBuffer.getVertexBuilder(draw);
+        BufferBuilder builder = new BufferBuilder(shadowBytes, renderType.mode(), renderType.format());
         FoliageView view = view(camera, null);
         PackLeaves pack = new PackLeaves(builder, view, true, false);
         forEachDrawn(builder, camera, (leavesQuads, pos, out) -> {
@@ -332,24 +327,10 @@ public final class MovingLeaves {
                 pack.drawStill(leavesQuads, pos);
             }
         });
-        shadowBuffer.requestIndexCount(draw);
-        shadowBuffer.upload();
-        StagedVertexBuffer.ExecuteInfo info = shadowBuffer.getExecuteInfo(draw);
-        if (info != null) {
-            PreparedRenderType prepared = renderType.prepare();
-            RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-            try (RenderPass pass = RenderSystem.getDevice()
-                    .createCommandEncoder()
-                    .createRenderPass(
-                            () -> "Soft Leaves shadows",
-                            target.getColorTextureView(),
-                            Optional.empty(),
-                            target.getDepthTextureView(),
-                            OptionalDouble.empty())) {
-                prepared.drawFromBuffer(info, pass);
-            }
+        MeshData mesh = builder.build();
+        if (mesh != null) {
+            renderType.draw(mesh);
         }
-        shadowBuffer.endFrame();
     }
 
     private interface Drawing {
