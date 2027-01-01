@@ -16,14 +16,10 @@ public final class EyesInFoliage {
     /** Foliage closes around the eyes over this depth, in blocks. */
     private static final float ENTRY_DEPTH = 0.5F;
 
-    /** The heart of foliage lights up, and turns into a heap, from this distance. */
-    private static final float LIT_FROM = 0.7F;
-
     /** How long each takes to follow the eyes, in seconds. */
     private static final float ENTRY_SECONDS = 0.12F;
 
     private static final float DEPTH_SECONDS = 0.35F;
-    private static final float LIT_SECONDS = 0.08F;
     private static final float PARTING_SECONDS = 0.15F;
 
     /** Foliage brakes the eyes within a few ticks: their entry speed is felt this much longer. */
@@ -38,9 +34,11 @@ public final class EyesInFoliage {
     /** Farther from the eyes than this, the middle of a block and all of its leaves look as from outside. */
     private static final double AROUND = 3.3;
 
+    /** So do the blocks with this much open air between them and the eyes, in blocks. */
+    private static final float GAP = 1.0F;
+
     private float entered;
     private float deep;
-    private float lit;
     private float momentum;
     private float parting;
 
@@ -49,7 +47,6 @@ public final class EyesInFoliage {
     public void clear() {
         entered = 0.0F;
         deep = 0.0F;
-        lit = 0.0F;
         momentum = 0.0F;
         parting = 0.0F;
     }
@@ -62,13 +59,8 @@ public final class EyesInFoliage {
     public void advance(FoliageSearch foliage, Vec3 eyes, float speed, float seconds) {
         float depth = foliage.depthOf(eyes);
         float in = Mth.smoothstep(Math.min(1.0F, depth / ENTRY_DEPTH));
-        float near = 1.0F;
-        if (depth == 0.0F) {
-            near = Mth.smoothstep(1.0F - (float) foliage.distanceTo(eyes, LIT_FROM) / LIT_FROM);
-        }
         entered = follow(entered, in, seconds, ENTRY_SECONDS);
         deep = follow(deep, Math.min(1.0F, depth / FoliageShade.DARK_DEPTH), seconds, DEPTH_SECONDS);
-        lit = follow(lit, near, seconds, LIT_SECONDS);
         momentum = Math.max(speed, momentum * (float) Math.exp(-seconds / MOMENTUM_SECONDS));
         parting = follow(parting, momentum / (momentum + HALF_PARTING_SPEED), seconds, PARTING_SECONDS);
     }
@@ -96,31 +88,31 @@ public final class EyesInFoliage {
     /** From 0 to 1, how much the leaves around the eyes light up: vanilla never shows the heart, almost black. */
     public float glow() {
         // Before the faces that hide it vanish: the view would darken, then light up again.
-        return Math.min(1.0F, 2.0F * lit);
+        return Math.min(1.0F, 2.0F * entered);
     }
 
     /** From 0 to 1, how much of the heap shows, which replaces the faces around the eyes. */
     public float heap() {
-        return isFirstPerson() ? lit : 0.0F;
+        return isFirstPerson() ? entered : 0.0F;
     }
 
     /** The faces of the blocks closer to the eyes than this vanish, in blocks. */
     public float goneWithin(boolean thirdPerson) {
-        return Mth.lerp(parted(), 0.2F, thirdPerson ? 0.4F : 0.8F);
+        return Mth.lerp(entered, 0.1F, thirdPerson ? 0.4F : 0.8F);
     }
 
-    /** The faces of the blocks farther from the eyes than this are whole. */
+    /** The faces of the blocks farther from the eyes than this are whole: those a player passes under always are. */
     public float wholeFrom(boolean thirdPerson) {
-        return Mth.lerp(parted(), 0.6F, thirdPerson ? 2.4F : 1.7F + 0.6F * parting);
+        return Mth.lerp(entered, 0.35F, thirdPerson ? 2.4F : 1.7F + 0.6F * parting);
     }
 
-    private float parted() {
-        return Math.max(entered, 0.6F * lit);
-    }
-
-    /** Whether a block is close enough to the eyes to look different from inside. */
-    public boolean isAround(BlockPos pos, Vec3 eyes) {
-        return lit > 0.0F && Vec3.atCenterOf(pos).distanceToSqr(eyes) < AROUND * AROUND;
+    /** From 0, as from outside, to 1: how far a block opens around the eyes, as it belongs to the same foliage. */
+    public static float opening(FoliageSearch foliage, BlockPos pos, Vec3 eyes) {
+        Vec3 middle = Vec3.atCenterOf(pos);
+        if (middle.distanceToSqr(eyes) >= AROUND * AROUND) {
+            return 0.0F;
+        }
+        return 1.0F - Mth.smoothstep(Math.min(1.0F, (float) foliage.airBetween(eyes, middle) / GAP));
     }
 
     /** Whether the outline of the block aimed at is left out: it would be a cube around the eyes. */

@@ -37,8 +37,9 @@ layout(location = 7) flat out float shown;
 // What the alpha of a vertex stands for: see LeavesQuads.
 const int STILL = 0;
 const int HEAP = 1;
-const int CLOSED = 150;
-const float OPENINGS = 100.0;
+const int OPENINGS = 80;
+const int EDGE = HEAP + OPENINGS + 1;
+const int CLOSED_IN = EDGE + OPENINGS + 1;
 
 const float LIMIT = 0.5;
 
@@ -93,15 +94,19 @@ void main() {
     // A still block must coincide with the one of the mesh.
     if (kind != STILL) {
         vec4 view = texelFetch(Springs, ivec2(0, 0), 0);
-        if (kind == HEAP) {
+        // Nothing changes but the foliage that opens, around the eyes or before the body.
+        float opening = float(kind - (kind < EDGE ? HEAP : kind < CLOSED_IN ? EDGE : CLOSED_IN)) / float(OPENINGS);
+        view.yz *= opening;
+        if (kind < EDGE) {
             fading = vec4(0.5, 1.1, 1.6, 2.4);
             shown = view.z;
         } else {
-            float opening = float(kind - CLOSED) / OPENINGS;
-            // In third person, only the foliage that opens clears the camera.
-            fading.xy = texelFetch(Springs, ivec2(3, 0), 0).xy * (view.w > 0.0 ? opening : 1.0);
-            sight = vec4(texelFetch(Springs, ivec2(2, 0), 0).xyz, opening);
-            pos += crumple(pos, view.z);
+            fading.xy = texelFetch(Springs, ivec2(3, 0), 0).xy * opening;
+            sight = vec4(texelFetch(Springs, ivec2(2, 0), 0).xyz, opening * view.w);
+            // The corners that open air touches keep the shape of the foliage.
+            if (kind >= CLOSED_IN) {
+                pos += crumple(pos, view.z);
+            }
         }
         pos += displacement(pos);
         float brightest = max(max(max(color.r, color.g), color.b), 0.001);

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.payangar.softleaves.GameBootstrap;
 import com.payangar.softleaves.client.foliage.FoliageSearch;
 import com.payangar.softleaves.client.foliage.LeavesLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,10 +40,22 @@ class EyesInFoliageTest {
     }
 
     @Test
-    void theHeartOfFoliageLightsUpBeforeTheEyesAreIn() {
-        stay(LeavesLevel.search(pos -> pos.getX() >= 0), new Vec3(-0.2, 0.5, 0.5));
+    void nothingChangesBeforeTheEyesAreIn() {
+        // Standing under leaves two blocks above the ground.
+        stay(LeavesLevel.search(pos -> pos.getY() >= 2), new Vec3(0.5, 1.62, 0.5));
         assertEquals(0.0F, eyes.entered());
-        assertTrue(eyes.glow() > 0.5F, "glow " + eyes.glow());
+        assertEquals(0.0F, eyes.glow());
+        assertTrue(eyes.wholeFrom(false) < 0.38F, "the leaves overhead vanish: whole from " + eyes.wholeFrom(false));
+    }
+
+    @Test
+    void leavesAcrossAGapOfAirStayClosed() {
+        FoliageSearch foliage = LeavesLevel.search(pos -> pos.getX() != 1);
+        Vec3 at = new Vec3(0.7, 0.5, 0.5);
+        assertEquals(1.0F, EyesInFoliage.opening(foliage, new BlockPos(0, 0, 0), at));
+        assertEquals(1.0F, EyesInFoliage.opening(foliage, new BlockPos(0, 2, 1), at));
+        assertEquals(0.0F, EyesInFoliage.opening(foliage, new BlockPos(2, 0, 0), at));
+        assertEquals(0.0F, EyesInFoliage.opening(foliage, new BlockPos(2, 1, 1), at));
     }
 
     @Test

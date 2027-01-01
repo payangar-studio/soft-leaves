@@ -56,6 +56,27 @@ class FoliageSearchTest {
         assertEquals(0.0, foliage.distanceTo(new Vec3(0.5, 0.5, 0.5), 0.7), 1.0E-9);
     }
 
+    @Test
+    void theAirOnTheWayIsMeasured() {
+        FoliageSearch gap = LeavesLevel.search(pos -> pos.getX() != 1);
+        assertEquals(0.0, gap.airBetween(new Vec3(0.5, 0.5, 0.5), new Vec3(-3.5, 2.5, 1.5)), 1.0E-9);
+        assertEquals(1.0, gap.airBetween(new Vec3(0.5, 0.5, 0.5), new Vec3(2.5, 0.5, 0.5)), 1.0E-9);
+        assertEquals(1.0, gap.airBetween(new Vec3(2.5, 0.5, 0.5), new Vec3(0.5, 0.5, 0.5)), 1.0E-9);
+        assertEquals(Math.sqrt(2.0), gap.airBetween(new Vec3(0.5, 0.5, 0.5), new Vec3(2.5, 2.5, 0.5)), 1.0E-9);
+        assertEquals(0.25, gap.airBetween(new Vec3(1.25, 0.5, 0.5), new Vec3(1.5, 0.5, 0.5)), 1.0E-9);
+    }
+
+    @Test
+    void aCornerIsClosedInWhenNoOpenAirTouchesIt() {
+        BlockPos edge = BlockPos.ZERO;
+        assertFalse(foliage.isClosedIn(edge, 0.0F, 0.5F, 0.5F));
+        assertTrue(foliage.isClosedIn(edge, 0.5F, 0.0F, 1.0F));
+        assertTrue(foliage.isClosedIn(edge, 1.0F, 1.0F, 1.0F));
+        assertFalse(foliage.isClosedIn(new BlockPos(1, 0, 0), -1.0F, 0.0F, 0.0F));
+        FoliageSearch single = LeavesLevel.search(BlockPos.ZERO::equals);
+        assertFalse(single.isClosedIn(edge, 1.0F, 0.5F, 0.5F));
+    }
+
     private LongSet around(Vec3 feet, double height, double reach) {
         LongSet found = new LongOpenHashSet();
         foliage.collect(feet, height, reach, found);

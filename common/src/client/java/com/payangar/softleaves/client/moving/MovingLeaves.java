@@ -294,15 +294,14 @@ public final class MovingLeaves {
                 forEachDrawn(builder, view.camera(), (leavesQuads, pos, out) -> {
                     // The faces that thin out have holes, whatever the graphics options do to the others.
                     PackLeaves pack = new PackLeaves(builder, view, leavesQuads.opaque() == opaque, !opaque);
-                    boolean around = out && eyes.isAround(pos, view.camera());
-                    float opening = out ? sight.opening(pos.asLong()) : 0.0F;
-                    if (around || opening > 0.0F || out && field.reaches(pos)) {
+                    float opening = out ? openingOf(pos, view.camera()) : 0.0F;
+                    if (opening > 0.0F || out && field.reaches(pos)) {
                         pack.drawMoved(leavesQuads, pos, opening);
                     } else {
                         pack.drawStill(leavesQuads, pos);
                     }
-                    if (!opaque && around && eyes.heap() > 0.0F) {
-                        new PackLeaves(builder, view, true, true).drawHeap(leavesQuads, pos);
+                    if (!opaque && opening > 0.0F && eyes.heap() > 0.0F) {
+                        new PackLeaves(builder, view, true, true).drawHeap(leavesQuads, pos, opening);
                     }
                 }));
     }
@@ -327,8 +326,9 @@ public final class MovingLeaves {
         FoliageView view = view(camera, null);
         PackLeaves pack = new PackLeaves(builder, view, true, false);
         forEachDrawn(builder, camera, (leavesQuads, pos, out) -> {
-            if (out && (eyes.isAround(pos, camera) || field.reaches(pos))) {
-                pack.drawMovedShadow(leavesQuads, pos);
+            float opening = out ? openingOf(pos, camera) : 0.0F;
+            if (opening > 0.0F || out && field.reaches(pos)) {
+                pack.drawMovedShadow(leavesQuads, pos, opening);
             } else {
                 pack.drawStill(leavesQuads, pos);
             }
@@ -419,19 +419,25 @@ public final class MovingLeaves {
 
     private void draw(
             LeavesQuads leavesQuads, VertexConsumer builder, BlockPos pos, Vec3 camera, boolean out, boolean opaque) {
-        boolean around = out && eyes.isAround(pos, camera);
+        float opening = out ? openingOf(pos, camera) : 0.0F;
         if (leavesQuads.opaque() == opaque) {
-            float opening = out ? sight.opening(pos.asLong()) : 0.0F;
-            if (around || opening > 0.0F || out && field.reaches(pos)) {
+            if (opening > 0.0F || out && field.reaches(pos)) {
                 leavesQuads.draw(builder, pos, camera, opening);
             } else {
                 leavesQuads.drawStill(builder, pos, camera);
             }
         }
         // Its planes have holes, whatever the graphics options do to the faces.
-        if (!opaque && around && eyes.heap() > 0.0F) {
-            leavesQuads.drawHeap(builder, pos, camera);
+        if (!opaque && opening > 0.0F && eyes.heap() > 0.0F) {
+            leavesQuads.drawHeap(builder, pos, camera, opening);
         }
+    }
+
+    /** From 0 to 1, how far a block opens: around the eyes, or before the body in third person. */
+    private float openingOf(BlockPos pos, Vec3 camera) {
+        return Minecraft.getInstance().gameRenderer.mainCamera().isDetached()
+                ? sight.opening(pos.asLong())
+                : EyesInFoliage.opening(new FoliageSearch(level), pos, camera);
     }
 
     /** Null for a block no longer leaves, until the mesh without it is displayed. */

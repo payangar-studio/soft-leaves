@@ -59,41 +59,41 @@ final class PackLeaves {
         }
     }
 
-    /** @param opening from 0 to 1, how far its foliage opens before the body */
+    /** @param opening from 0 to 1, how far its foliage opens around the eyes or before the body */
     void drawMoved(LeavesQuads quads, BlockPos pos, float opening) {
         LeavesQuads.Vertices vertices = quads.cut();
         place(pos);
         for (int quad = 0; quad < vertices.quads(); quad++) {
             read(vertices, quad);
-            for (float[] corner : corners) {
-                move(corner, false);
+            for (int i = 0; i < 4; i++) {
+                move(corners[i], opening, false, quads.closedIn()[quad * 4 + i]);
             }
             thinOut(quads.copies()[quad / 4], FACE_CUTS, false, opening);
         }
     }
 
     /** What casts the shadow of a moved block: as it moves, but never open, which depends on the view alone. */
-    void drawMovedShadow(LeavesQuads quads, BlockPos pos) {
+    void drawMovedShadow(LeavesQuads quads, BlockPos pos, float opening) {
         LeavesQuads.Vertices vertices = quads.cut();
         place(pos);
         for (int quad = 0; quad < vertices.quads(); quad++) {
             read(vertices, quad);
-            for (float[] corner : corners) {
-                move(corner, false);
+            for (int i = 0; i < 4; i++) {
+                move(corners[i], opening, false, quads.closedIn()[quad * 4 + i]);
             }
             emit(null, ThinnedLeaves.STEPS, 0.0F, 0.0F, 1.0F);
         }
     }
 
-    void drawHeap(LeavesQuads quads, BlockPos pos) {
+    void drawHeap(LeavesQuads quads, BlockPos pos, float opening) {
         LeavesQuads.Vertices vertices = quads.heap();
         place(pos);
         for (int quad = 0; quad < vertices.quads(); quad++) {
             read(vertices, quad);
             for (float[] corner : corners) {
-                move(corner, true);
+                move(corner, opening, true, false);
             }
-            thinOut(quads.heapCopies(), HEAP_CUTS, true, 0.0F);
+            thinOut(quads.heapCopies(), HEAP_CUTS, true, opening);
         }
     }
 
@@ -125,19 +125,19 @@ final class PackLeaves {
         }
     }
 
-    private void move(float[] corner, boolean heap) {
+    private void move(float[] corner, float opening, boolean heap, boolean closedIn) {
         at.set(corner[X], corner[X + 1], corner[X + 2]);
         if (heap) {
             view.push(at);
         } else {
-            view.moveFace(at);
+            view.moveFace(at, opening, closedIn);
         }
         corner[X] = at.x;
         corner[X + 1] = at.y;
         corner[X + 2] = at.z;
         float occlusion = corner[COLOR + 3] / 255.0F;
         float brightest = Math.max(corner[COLOR], Math.max(corner[COLOR + 1], corner[COLOR + 2])) / 255.0F;
-        float lightened = view.lightened(at, brightest * occlusion);
+        float lightened = view.lightened(at, opening, brightest * occlusion);
         if (lightened > 1.0F) {
             // First the occlusion, for the packs that read it apart.
             float open = Math.min(1.0F, occlusion * lightened);
@@ -154,7 +154,7 @@ final class PackLeaves {
         for (int i = 0; i < cuts * cuts; i++) {
             blend((i % cuts + 0.5F) / cuts, (i / cuts + 0.5F) / cuts);
             at.set(blended[X], blended[X + 1], blended[X + 2]);
-            float left = heap ? view.leftOfHeap(at) : view.leftOfFace(at, opening);
+            float left = heap ? view.leftOfHeap(at, opening) : view.leftOfFace(at, opening);
             // Without copies, all or nothing.
             steps[i] = copies == null
                     ? Math.round(left) * ThinnedLeaves.STEPS

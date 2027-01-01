@@ -1,11 +1,13 @@
 package com.payangar.softleaves.client.moving;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.payangar.softleaves.client.foliage.FoliageSearch;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
@@ -21,6 +23,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param whole for a block that nothing moves
  * @param cut the same faces, each cut in four to bend
+ * @param closedIn whether no open air touches each corner of them
  * @param heap what they turn into around the eyes
  * @param opaque whether the graphics options fill the holes of its texture
  * @param copies of the texture of each face, for the shader packs
@@ -29,6 +32,7 @@ import org.jspecify.annotations.Nullable;
 record LeavesQuads(
         Vertices whole,
         Vertices cut,
+        boolean[] closedIn,
         Vertices heap,
         boolean opaque,
         ThinnedLeaves.@Nullable Copies[] copies,
@@ -36,13 +40,16 @@ record LeavesQuads(
     /** The alpha tells the shader what a vertex belongs to: a block that must coincide with the one of the mesh, */
     private static final int STILL = 0;
 
-    /** a heap, */
+    /** or one of these, each of them from as seen from outside, by so many steps to fully open: a heap, */
     private static final int HEAP = 1;
 
-    /** or the faces of a block out of the mesh, from this one, closed, by so many steps to fully open. */
-    private static final int CLOSED = 150;
+    private static final int OPENINGS = 80;
 
-    private static final int OPENINGS = 100;
+    /** a corner of a face that open air touches, */
+    private static final int EDGE = HEAP + OPENINGS + 1;
+
+    /** or one that leaves close in. */
+    private static final int CLOSED_IN = EDGE + OPENINGS + 1;
 
     /** Colours and light are kept apart from the floats: some of them would not survive as one. */
     static final int FLOATS = 5;
@@ -135,7 +142,18 @@ record LeavesQuads(
         Arrays.setAll(copies, whole::copies);
         boolean opaque = ModelBlockRenderer.forceOpaque(minecraft.options.cutoutLeaves().get(), state);
         Vertices heap = FoliageHeap.bake(level, pos, state);
-        return new LeavesQuads(whole, cutInFour(whole), heap, opaque, copies, heap.copies(0));
+        Vertices cut = cutInFour(whole);
+        return new LeavesQuads(
+                whole, cut, closedIn(cut, new FoliageSearch(level), pos), heap, opaque, copies, heap.copies(0));
+    }
+
+    private static boolean[] closedIn(Vertices cut, FoliageSearch foliage, BlockPos pos) {
+        boolean[] closedIn = new boolean[cut.quads() * 4];
+        for (int i = 0; i < closedIn.length; i++) {
+            Vertex vertex = cut.vertex(i);
+            closedIn[i] = foliage.isClosedIn(pos, vertex.x, vertex.y, vertex.z);
+        }
+        return closedIn;
     }
 
     private static Vertices collect(
@@ -182,23 +200,27 @@ record LeavesQuads(
 
     /** Draws the block over the one of the mesh, or as it was there. */
     void drawStill(VertexConsumer builder, BlockPos pos, Vec3 camera) {
-        draw(whole, STILL, builder, pos, camera);
+        draw(whole, i -> STILL, builder, pos, camera);
     }
 
     /**
      * Draws the block out of the mesh, moved by the springs and opened by the eyes.
      *
-     * @param opening from 0 to 1, how far its foliage opens before the body
+     * @param opening from 0 to 1, how far its foliage opens around the eyes or before the body
      */
     void draw(VertexConsumer builder, BlockPos pos, Vec3 camera, float opening) {
-        draw(cut, CLOSED + Math.round(OPENINGS * opening), builder, pos, camera);
+        int step = Math.round(OPENINGS * opening);
+        draw(cut, i -> (closedIn[i] ? CLOSED_IN : EDGE) + step, builder, pos, camera);
     }
 
-    void drawHeap(VertexConsumer builder, BlockPos pos, Vec3 camera) {
-        draw(heap, HEAP, builder, pos, camera);
+    void drawHeap(VertexConsumer builder, BlockPos pos, Vec3 camera, float opening) {
+        int alpha = HEAP + Math.round(OPENINGS * opening);
+        draw(heap, i -> alpha, builder, pos, camera);
     }
 
-    private static void draw(Vertices vertices, int alpha, VertexConsumer builder, BlockPos pos, Vec3 camera) {
+    /** @param alphas by vertex */
+    private static void draw(
+            Vertices vertices, IntUnaryOperator alphas, VertexConsumer builder, BlockPos pos, Vec3 camera) {
         float[] placed = vertices.placed;
         int[] shaded = vertices.shaded;
         float x = (float) (pos.getX() - camera.x);
@@ -206,7 +228,7 @@ record LeavesQuads(
         float z = (float) (pos.getZ() - camera.z);
         for (int i = 0, j = 0; i < placed.length; i += FLOATS, j += INTS) {
             builder.addVertex(x + placed[i], y + placed[i + 1], z + placed[i + 2])
-                    .setColor(ARGB.color(alpha, shaded[j]))
+                    .setColor(ARGB.color(alphas.applyAsInt(j / INTS), shaded[j]))
                     .setUv(placed[i + 3], placed[i + 4])
                     .setLight(shaded[j + 1]);
         }

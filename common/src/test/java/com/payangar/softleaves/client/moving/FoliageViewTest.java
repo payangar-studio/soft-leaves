@@ -32,7 +32,7 @@ class FoliageViewTest {
         Vector3f push = field.displacement(CAMERA.add(1.4F, 0.1F, 0.2F));
         assertTrue(push.length() > 0.05F, "nothing pushes: " + push);
         Vector3f expected = new Vector3f(at).add(push);
-        firstPerson(0.0F, 0.0F).moveFace(at);
+        firstPerson(0.0F, 0.0F).moveFace(at, 1.0F, true);
         assertEquals(0.0F, expected.distance(at), 1.0E-5F);
     }
 
@@ -42,27 +42,47 @@ class FoliageViewTest {
         Vector3f close = new Vector3f(0.3F, 0.8F, 0.3F);
         Vector3f same = new Vector3f(close);
         Vector3f far = new Vector3f(2.5F, 0.0F, 0.0F);
-        view.moveFace(close);
-        view.moveFace(same);
-        view.moveFace(far);
+        view.moveFace(close, 1.0F, true);
+        view.moveFace(same, 1.0F, true);
+        view.moveFace(far, 1.0F, true);
         assertTrue(close.distance(0.3F, 0.8F, 0.3F) > 0.01F, "the faces around the eyes are flat");
         assertEquals(close, same, "two faces no longer share a corner");
         assertEquals(new Vector3f(2.5F, 0.0F, 0.0F), far);
     }
 
     @Test
+    void onlyTheCornersThatLeavesCloseInCrumple() {
+        FoliageView view = firstPerson(0.0F, 1.0F);
+        Vector3f edge = new Vector3f(0.3F, 0.8F, 0.3F);
+        Vector3f elsewhere = new Vector3f(0.3F, 0.8F, 0.3F);
+        view.moveFace(edge, 1.0F, false);
+        view.moveFace(elsewhere, 0.0F, true);
+        assertEquals(new Vector3f(0.3F, 0.8F, 0.3F), edge, "a corner open air touches moves");
+        assertEquals(new Vector3f(0.3F, 0.8F, 0.3F), elsewhere, "the leaves of another foliage move");
+    }
+
+    @Test
+    void theLeavesOfAnotherFoliageLookAsFromOutside() {
+        FoliageView view = firstPerson(1.0F, 1.0F);
+        Vector3f close = new Vector3f(0.7F, 0.0F, 0.0F);
+        assertEquals(1.0F, view.leftOfFace(close, 0.0F));
+        assertEquals(0.0F, view.leftOfHeap(close, 0.0F));
+        assertEquals(1.0F, view.lightened(close, 0.0F, 0.1F));
+    }
+
+    @Test
     void facesAreGoneAroundTheEyesAndWholeFartherAway() {
         FoliageView view = firstPerson(1.0F, 1.0F);
-        assertEquals(0.0F, view.leftOfFace(new Vector3f(0.7F, 0.0F, 0.0F), 0.0F));
-        assertEquals(1.0F, view.leftOfFace(new Vector3f(1.8F, 0.0F, 0.0F), 0.0F));
+        assertEquals(0.0F, view.leftOfFace(new Vector3f(0.7F, 0.0F, 0.0F), 1.0F));
+        assertEquals(1.0F, view.leftOfFace(new Vector3f(1.8F, 0.0F, 0.0F), 1.0F));
     }
 
     @Test
     void theHeapShowsBetweenTheEyesAndTheFaces() {
         FoliageView view = firstPerson(1.0F, 1.0F);
-        assertEquals(0.0F, view.leftOfHeap(new Vector3f(0.4F, 0.0F, 0.0F)));
-        assertEquals(1.0F, view.leftOfHeap(new Vector3f(1.3F, 0.0F, 0.0F)));
-        assertEquals(0.0F, view.leftOfHeap(new Vector3f(2.5F, 0.0F, 0.0F)));
+        assertEquals(0.0F, view.leftOfHeap(new Vector3f(0.4F, 0.0F, 0.0F), 1.0F));
+        assertEquals(1.0F, view.leftOfHeap(new Vector3f(1.3F, 0.0F, 0.0F), 1.0F));
+        assertEquals(0.0F, view.leftOfHeap(new Vector3f(2.5F, 0.0F, 0.0F), 1.0F));
     }
 
     @Test
@@ -79,8 +99,8 @@ class FoliageViewTest {
     void darkLeavesLightUpAroundTheEyesAndBrightOnesDoNotChange() {
         FoliageView view = firstPerson(1.0F, 1.0F);
         Vector3f close = new Vector3f(0.5F, 0.0F, 0.0F);
-        assertTrue(view.lightened(close, 0.1F) > 1.5F, "the heart of foliage stays dark");
-        assertEquals(1.0F, view.lightened(close, 0.9F));
-        assertEquals(1.0F, view.lightened(new Vector3f(2.5F, 0.0F, 0.0F), 0.1F));
+        assertTrue(view.lightened(close, 1.0F, 0.1F) > 1.5F, "the heart of foliage stays dark");
+        assertEquals(1.0F, view.lightened(close, 1.0F, 0.9F));
+        assertEquals(1.0F, view.lightened(new Vector3f(2.5F, 0.0F, 0.0F), 1.0F, 0.1F));
     }
 }
