@@ -40,6 +40,31 @@ sort, and leaves stay leaves.
 | A heap of leaf planes instead of the faces, and crumpled faces | It could not appear unseen: everything seemed to turn into something else as the eyes went in |
 | Lighting up the whole heart | From inside, foliage looked lit by nothing |
 
+## Where foliage ends
+
+- **Fact.** The game draws a face from its outer side only. Between two leaves blocks,
+  each shows its face to the other. Where foliage meets the air, nothing faces the
+  inside: the last block looked missing.
+
+`OuterFaces` finds, each tick, the leaves around the eyes with a side that no leaves
+and no full face of another block close. The faces on those sides are drawn a second
+time, turned to the inside, over the mesh: no block leaves it for that.
+
+| They appear | How |
+|---|---|
+| As the eyes go in | With the leaves of the edges of the screen, over 0.15 block. None from outside |
+| As they come closer | From 4.5 blocks, whole within 3 |
+| Right before the eyes | They vanish as the other leaves do |
+| Across open air | Never: the leaves there belong to another foliage, by the rule above |
+
+- **Decision.** First person only: in third person, foliage opens before the camera.
+- **Decision.** They keep their holes when the graphics options fill those of leaves:
+  the eyes would be in a closed box.
+
+| Ruled out | Why |
+|---|---|
+| The inner side of every face | Two faces in the same place between two blocks, and some popped up as the eyes came closer |
+
 ## Before the camera
 
 `FoliageSight` finds, each tick, the leaves in a box around the line from the
@@ -72,5 +97,8 @@ drawn: it would be a cube around the eyes. `BEFORE_BLOCK_OUTLINE` on Fabric,
 - Unit tests on the groups: two trees whose leaves touch open together; another on the line stays
   closed; closed however close the camera is, steady at its edge; no opening goes faster than its 0.4 s.
 - Unit tests on the eyes and on the open air between two points: nothing jumps.
+- Unit tests on the outer faces: none from outside nor across open air, and they appear little by little.
+- Client gametests, on Fabric, with a shader pack too: from the last block, ahead and below, the world
+  behind shows in the holes of the outer face only.
 - Client gametests, on Fabric: leaves across a gap of air and leaves walked under do
   not change; the player is seen through the foliage before the camera.

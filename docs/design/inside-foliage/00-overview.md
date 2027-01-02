@@ -12,6 +12,8 @@ camera in third person.
   that was in sight before.
 - **Only the foliage the eyes enter changes**: not the leaves a player walks under,
   nor those across a gap of air.
+- **Foliage ends where its last leaves are**: from inside, the faces that touch the air
+  show too, ahead as below, with the world behind in their holes.
 - **The heart of foliage is dark**: only the leaves within 2 blocks of the eyes
   light up, and the view darkens with depth, up to 2.2 blocks from open air.
 - **Leaves hold to the edges of the screen**, as frost does in powder snow, as
@@ -58,6 +60,7 @@ What must never happen:
 |---|---|
 | `EyesInFoliage` | Follows the eyes each frame: how far in, how deep, how fast. Never jumps |
 | `FoliageSearch` | How deep a point is in foliage, and how much open air lies between two |
+| `OuterFaces` | The faces where the foliage around the eyes ends, seen from within |
 | `FoliageSight` | In third person, which foliage opens, and how far |
 | `LeafScreen` | The leaves on the screen |
 | `LeafTextures` | The sheets of the screen, painted in the colours of a block |
