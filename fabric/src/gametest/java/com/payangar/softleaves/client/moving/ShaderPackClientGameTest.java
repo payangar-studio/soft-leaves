@@ -76,7 +76,7 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
 
             leavesOutOfTheMeshLookTheSame();
             leavesMoveAroundABody();
-            theEyesSeeAHeap();
+            theLeavesAroundTheEyesOpen();
             theBodyIsSeenThroughFoliage();
         } finally {
             usePack(false);
@@ -114,10 +114,12 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
         context.waitFor(client -> MovingLeaves.INSTANCE.leaves.blocks().isEmpty());
     }
 
-    private void theEyesSeeAHeap() {
+    private void theLeavesAroundTheEyesOpen() {
         run("fill -4 99 -4 4 106 4 oak_leaves[persistent=true]", "tp @p 0.5 99 0.5 0 0");
         settle();
-        check(context.computeOnClient(client -> EyesInFoliage.INSTANCE.heap() > 0.9F), "no heap around the eyes");
+        check(
+                context.computeOnClient(client -> EyesInFoliage.INSTANCE.entered() > 0.9F),
+                "no leaves open around the eyes");
         shot("inside");
     }
 
