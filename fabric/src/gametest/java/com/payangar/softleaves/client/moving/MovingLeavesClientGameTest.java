@@ -59,10 +59,10 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
                     "tp @p 0.5 99 -4.5 0 0");
             settle();
 
-            leavesOutOfTheMeshLookTheSame("day");
+            leavesOutOfTheMeshLookTheSame("day", DAY);
             context.runOnClient(client -> client.options.cutoutLeaves().set(false));
             settle();
-            leavesOutOfTheMeshLookTheSame("opaque");
+            leavesOutOfTheMeshLookTheSame("opaque", DAY);
             context.runOnClient(client -> client.options.cutoutLeaves().set(true));
             settle();
 
@@ -70,11 +70,12 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
             // Over the fewest blocks, for the colour to change a lot within each.
             context.runOnClient(client -> client.options.biomeBlendRadius().set(1));
             settle();
-            leavesOutOfTheMeshLookTheSame("between_biomes");
+            leavesOutOfTheMeshLookTheSame("between_biomes", DAY);
             theSamplerFollowsTheOptions();
 
             run("time set midnight");
             settle();
+            dataNextToTheLightChangesNothing();
             changesReachLeavesOutOfTheMesh("light", "setblock -1 101 0 glowstone");
             changesReachLeavesOutOfTheMesh("broken", "setblock -1 100 1 air");
             changesReachLeavesOutOfTheMesh("log", "setblock 0 101 1 oak_log");
@@ -109,12 +110,29 @@ public class MovingLeavesClientGameTest implements FabricClientGameTest {
         check(built, "the pipelines are left for the first leaves that move");
     }
 
-    private void leavesOutOfTheMeshLookTheSame(String scene) {
+    private void leavesOutOfTheMeshLookTheSame(String scene, int shade) {
         BufferedImage inside = shot(scene + "_in_mesh");
         takeOut();
-        same(scene, DAY, inside, shot(scene + "_out"));
+        same(scene, shade, inside, shot(scene + "_out"));
         putBack();
-        same(scene + ", back in the mesh", DAY, inside, shot(scene + "_back"));
+        same(scene + ", back in the mesh", shade, inside, shot(scene + "_back"));
+    }
+
+    /** The light of a vertex leaves two bytes free, where another mod may put whatever it wants. */
+    private void dataNextToTheLightChangesNothing() {
+        BlockFaces faces = MovingLeaves.INSTANCE.faces;
+        int[] corners = {0};
+        drawFaces((level, pos, state, model, occlusion, into) -> faces.collect(
+                level, pos, state, model, occlusion, (x, y, z, u, v, color, light) -> {
+                    int data = corners[0]++ % 2 == 0 ? 0x48000300 : 0x49001200;
+                    into.add(x, y, z, u, v, color, light | data);
+                }));
+        leavesOutOfTheMeshLookTheSame("data_next_to_light", NIGHT);
+        drawFaces(faces);
+    }
+
+    private void drawFaces(BlockFaces faces) {
+        context.runOnClient(client -> MovingLeaves.INSTANCE.setDrawing(MovingLeaves.INSTANCE.pipeline, faces));
     }
 
     private void changesReachLeavesOutOfTheMesh(String scene, String change) {
