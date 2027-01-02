@@ -2,10 +2,10 @@ package com.payangar.softleaves.client.foliage;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,6 +16,11 @@ public record FoliageSearch(BlockGetter level) {
 
     public boolean isLeaves(BlockPos pos) {
         return level.getBlockState(pos).getBlock() instanceof LeavesBlock;
+    }
+
+    /** Whether foliage ends at this block: a trunk is part of it, a fence or a layer of snow is not. */
+    private boolean isOpenAir(BlockPos pos) {
+        return !isLeaves(pos) && !level.getBlockState(pos).isSolidRender();
     }
 
     /** Adds the leaves blocks closer than {@code reach} to an upright segment. */
@@ -69,8 +74,7 @@ public record FoliageSearch(BlockGetter level) {
         for (BlockPos pos : around(center, MAX_DEPTH)) {
             double squared = squaredDistance(pos, point);
             if (squared < closest) {
-                BlockState state = level.getBlockState(pos);
-                if (!(state.getBlock() instanceof LeavesBlock) && !state.canOcclude()) {
+                if (isOpenAir(pos)) {
                     closest = squared;
                 }
             }
@@ -88,6 +92,37 @@ public record FoliageSearch(BlockGetter level) {
             }
         }
         return Math.sqrt(closest);
+    }
+
+    /** How much of the way from a point to another goes through open air, in blocks. Never jumps as they move. */
+    public double airBetween(Vec3 from, Vec3 to) {
+        Vec3 way = to.subtract(from);
+        double length = way.length();
+        BlockPos pos = BlockPos.containing(from);
+        double air = 0.0;
+        double at = 0.0;
+        while (at < 1.0) {
+            double next = 1.0;
+            Direction.Axis crossed = null;
+            for (Direction.Axis axis : Direction.Axis.VALUES) {
+                double step = way.get(axis);
+                if (step != 0.0) {
+                    double border = (pos.get(axis) + (step > 0.0 ? 1.0 : 0.0) - from.get(axis)) / step;
+                    if (border < next) {
+                        next = border;
+                        crossed = axis;
+                    }
+                }
+            }
+            if (isOpenAir(pos)) {
+                air += (next - at) * length;
+            }
+            if (crossed != null) {
+                pos = pos.relative(crossed, way.get(crossed) > 0.0 ? 1 : -1);
+            }
+            at = next;
+        }
+        return air;
     }
 
     private static Iterable<BlockPos> around(BlockPos center, int reach) {
