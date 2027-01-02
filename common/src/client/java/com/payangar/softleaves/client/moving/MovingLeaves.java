@@ -86,10 +86,13 @@ public final class MovingLeaves {
     /** Where the eyes go, in blocks per tick. */
     private Vec3 eyesSpeed = Vec3.ZERO;
     private ShaderPacks shaderPacks = ShaderPacks.NONE;
+    private @Nullable TerrainEffects terrainEffects;
     /** Whether the quads kept hold the ambient occlusion apart. */
     private boolean separateOcclusion;
     private StagedVertexBuffer shadowBuffer;
-    private BlockFaces faces;
+    /** Read by the client gametests too. */
+    BlockFaces faces;
+
     FoliagePipeline pipeline;
     private ClientLevel level;
     private long ticks;
@@ -107,6 +110,11 @@ public final class MovingLeaves {
     public void setShaderPacks(ShaderPacks packs) {
         shaderPacks = packs;
         packs.onShadows(this::drawShadows);
+    }
+
+    /** Called by a loader when the player has a mod with effects on the terrain. */
+    public void setTerrainEffects(TerrainEffects effects) {
+        terrainEffects = effects;
     }
 
     /** Whether a model gives no quads for this block, left out of the mesh being built. Called by the workers. */
@@ -129,8 +137,16 @@ public final class MovingLeaves {
         displayedMeshes.add(new DisplayedMesh(section, startedAt));
     }
 
+    /** From the title screen on, for the first leaves that move not to wait for the shaders. */
+    private void followTerrainEffects() {
+        if (terrainEffects != null && Minecraft.getInstance().isGameLoadFinished()) {
+            terrainEffects.giveTo(pipeline);
+        }
+    }
+
     /** Called at the end of each client tick. */
     public void tick(Minecraft minecraft) {
+        followTerrainEffects();
         if (minecraft.level != level) {
             level = minecraft.level;
             displayedMeshes.clear();
@@ -278,6 +294,7 @@ public final class MovingLeaves {
             submitOuterFacesToPack(collector, pose, view);
             return;
         }
+        followTerrainEffects();
         pipeline.prepare(field, eyes, camera, body);
         submit(collector, pose, camera, false);
         submit(collector, pose, camera, true);
