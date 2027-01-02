@@ -55,18 +55,8 @@ public class OuterFacesClientGameTest implements FabricClientGameTest {
         }
     }
 
-    /** How much of the middle of the view the magenta world covers, from 0 to 1. */
     private static double behind(BufferedImage image) {
-        BufferedImage middle = Shots.middle(image, MIDDLE);
-        int magenta = 0;
-        for (int y = 0; y < middle.getHeight(); y++) {
-            for (int x = 0; x < middle.getWidth(); x++) {
-                int color = middle.getRGB(x, y);
-                int green = color >> 8 & 0xFF;
-                magenta += (color >> 16 & 0xFF) > green + 40 && (color & 0xFF) > green + 40 ? 1 : 0;
-            }
-        }
-        return (double) magenta / (middle.getWidth() * middle.getHeight());
+        return Shots.magenta(Shots.middle(image, MIDDLE));
     }
 
     private BufferedImage shot(String name) {
