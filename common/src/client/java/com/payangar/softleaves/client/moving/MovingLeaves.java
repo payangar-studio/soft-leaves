@@ -297,8 +297,8 @@ public final class MovingLeaves {
             forEachOuterFace(view.camera(), (leavesQuads, pos, shown) -> {
                 shaderPacks.beginBlock(builder, level.getBlockState(pos), pos.subtract(origin));
                 pack.drawFromWithin(leavesQuads, pos, shown);
+                shaderPacks.endBlock(builder);
             });
-            shaderPacks.endBlock(builder);
         });
     }
 
