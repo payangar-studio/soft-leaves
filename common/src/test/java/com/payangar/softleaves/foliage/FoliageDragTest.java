@@ -37,16 +37,20 @@ class FoliageDragTest {
 
     @Test
     void aJumpRisesAsInTheOpen() {
-        assertEquals(new Vec3(0.05, 0.42, -0.05), FoliageDrag.brake(new Vec3(0.1, 0.42, -0.1), 0.5));
+        assertEquals(new Vec3(0.05, 0.42, -0.05), FoliageDrag.brake(new Vec3(0.1, 0.42, -0.1), 0.5, 0.2));
     }
 
     @Test
     void whatIsFasterThanAJumpIsBraked() {
-        assertEquals(0.42 + 0.29, FoliageDrag.brake(new Vec3(0.0, 1.0, 0.0), 0.5).y, 1.0E-9);
-        assertEquals(-0.5, FoliageDrag.brake(new Vec3(0.0, -1.0, 0.0), 0.5).y, 1.0E-9);
+        assertEquals(0.42 + 0.29, FoliageDrag.brake(new Vec3(0.0, 1.0, 0.0), 0.5, 0.2).y, 1.0E-9);
+    }
+
+    @Test
+    void aFallHasADragOfItsOwn() {
+        assertEquals(new Vec3(0.05, -0.8, -0.05), FoliageDrag.brake(new Vec3(0.1, -1.0, -0.1), 0.5, 0.2));
     }
 
     private static double drag(double share, boolean buried, boolean diving, double resistance) {
-        return FoliageDrag.of(share, buried, diving, resistance);
+        return FoliageDrag.of(FoliageDrag.WAY, share, buried, diving, resistance);
     }
 }
