@@ -1,0 +1,28 @@
+# As `video`, drawn by a shader pack: without ImmersiveVFX, nor Voxy, which refuses this Iris. The pack,
+# Complementary Reimagined from Modrinth, goes in test-profiles/video-shaders/shaderpacks/, ignored by git.
+mods = [
+  "iris@1.12.3+26.3-fabric",
+  "github:victorkozhokin/emf-compat@v2.4.0/touch_n_motion_fabric_26.3_1.0.5.jar",
+  "sodium@WpLMZKBh", # mc26.3-0.9.4-fabric
+  "flashback@U1mfuj15", # 0.50.0
+  "entity-model-features@UUP6jAsn", # 3.3.17-fabric-26.3
+  "entitytexturefeatures@Zr5HBjAL", # 7.2.11-fabric-26.3
+  "emf-compat-core@p3tzyILe", # 2.4.0
+  "not-enough-animations@U91Zwupb", # 1.12.8
+  "not-enough-animations-emf-compat@Xs6WnTQm", # 1.2.1
+  "player-animation-library@akwsPdPB", # 1.3.1+mc.26.x
+  "punchy-fpa@D1Xf7Axs", # 3.3a
+  "modmenu@l3vdx2pJ", # 21.0.3
+]
+packs = [
+  "fresh-animations@2xpwnIdv", # 1.11.3
+  "fa-player-extension@Wj7NeGjP", # 1.1.0
+  "fresh-animations-emissive@A3tITCIa", # 1.7.0
+  "fresh-animations-creepers@b90eVujh", # 2.2.0
+  "fresh-animations-spiders@KGZz80AO", # 2.3.1
+  "fresh-animations-objects@AIGgXNdl", # 2.1.2
+  "weskersons-torches@WnI0wcQc", # 1.1
+]
+
+[options]
+renderDistance = 16

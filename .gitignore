@@ -12,3 +12,7 @@ runs/
 
 # Written by the unit tests.
 /common/logs/
+
+# Filming: what their licenses keep out of the repository.
+/test-profiles/local/ImmersiveVFX-*.jar
+/test-profiles/video-shaders/shaderpacks/
