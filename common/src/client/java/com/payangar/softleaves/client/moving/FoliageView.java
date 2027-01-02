@@ -47,6 +47,16 @@ record FoliageView(
         return left * leftBeforeBody(at, opening);
     }
 
+    /**
+     * What is left of the outer faces of foliage at a point, seen from within, from 0 to 1.
+     *
+     * @param shown how much of those of their block show
+     */
+    float leftFromWithin(Vector3f at, float shown) {
+        float far = smoothstep(OuterFaces.WHOLE_WITHIN, OuterFaces.GONE_FROM, at.length());
+        return smoothstep(goneWithin, wholeFrom, at.length()) * shown * (1.0F - far);
+    }
+
     /** Between the camera and the body, fewer and fewer towards the line of sight. */
     private float leftBeforeBody(Vector3f at, float opening) {
         if (sight == null || opening <= 0.0F) {
