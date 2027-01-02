@@ -3,6 +3,7 @@ package com.payangar.softleaves.client.moving;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -124,8 +125,8 @@ final class PackLeaves {
             corner[COLOR + 2] = ARGB.blue(color);
             corner[COLOR + 3] = ARGB.alpha(color);
             int light = vertices.shaded()[shaded + 1];
-            corner[SKY] = light >>> 16;
-            corner[BLOCK] = light & 0xFFFF;
+            corner[SKY] = LightCoordsUtil.smoothSky(light);
+            corner[BLOCK] = LightCoordsUtil.smoothBlock(light);
         }
     }
 
