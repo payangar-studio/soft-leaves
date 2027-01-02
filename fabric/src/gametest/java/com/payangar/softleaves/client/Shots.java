@@ -50,4 +50,17 @@ public final class Shots {
         int height = (int) (image.getHeight() * part);
         return image.getSubimage((image.getWidth() - width) / 2, (image.getHeight() - height) / 2, width, height);
     }
+
+    /** How much of an image a magenta world covers, in the shade or not, from 0 to 1. */
+    public static double magenta(BufferedImage image) {
+        int magenta = 0;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                int color = image.getRGB(x, y);
+                int least = Math.min(color >> 16 & 0xFF, color & 0xFF);
+                magenta += least > 20 && least > 1.5 * (color >> 8 & 0xFF) ? 1 : 0;
+            }
+        }
+        return (double) magenta / (image.getWidth() * image.getHeight());
+    }
 }

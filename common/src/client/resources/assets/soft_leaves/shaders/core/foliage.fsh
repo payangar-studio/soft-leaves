@@ -16,6 +16,7 @@ in vec2 texCoord0;
 in vec3 fromEyes;
 flat in vec2 fading;
 flat in vec4 sight;
+flat in float fromWithin;
 
 out vec4 fragColor;
 
@@ -109,10 +110,15 @@ float leftAroundEyes() {
     return fading.y > 0.0 ? smoothstep(fading.x, fading.y, length(fromEyes)) : 1.0;
 }
 
+// The outer faces seen from within appear as they come closer: the distances of OuterFaces.
+float leftFromWithin() {
+    return fromWithin < 0.0 ? 1.0 : fromWithin * (1.0 - smoothstep(3.0, 4.5, length(fromEyes)));
+}
+
 void main() {
     vec2 pixel = floor(texCoord0 * vec2(textureSize(Sampler0, 0)));
     float order = fract(sin(dot(pixel, vec2(12.9898, 78.233))) * 43758.5453);
-    if (order >= leftAroundEyes() * leftBeforeBody()) {
+    if (order >= leftAroundEyes() * leftBeforeBody() * leftFromWithin()) {
         discard;
     }
     vec2 texel = 1.0 / vec2(textureSize(Sampler0, 0));

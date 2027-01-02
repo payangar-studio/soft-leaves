@@ -10,7 +10,8 @@
       "com.payangar.softleaves.client.moving.ShaderPackClientGameTest",
       "com.payangar.softleaves.gametest.FoliageClientGameTest",
       "com.payangar.softleaves.client.moving.MovingLeavesClientGameTest",
-      "com.payangar.softleaves.client.moving.InsideFoliageClientGameTest"
+      "com.payangar.softleaves.client.moving.InsideFoliageClientGameTest",
+      "com.payangar.softleaves.client.moving.OuterFacesClientGameTest"
     ]
   },
   "depends": {

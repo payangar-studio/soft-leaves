@@ -77,6 +77,7 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
             leavesOutOfTheMeshLookTheSame();
             leavesMoveAroundABody();
             theLeavesAroundTheEyesOpen();
+            theOuterFacesShowFromInside();
             theBodyIsSeenThroughFoliage();
         } finally {
             usePack(false);
@@ -121,6 +122,21 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
                 context.computeOnClient(client -> EyesInFoliage.INSTANCE.entered() > 0.9F),
                 "no leaves open around the eyes");
         shot("inside");
+    }
+
+    /** The world behind, magenta, shows in the holes of the face where foliage ends only. */
+    private void theOuterFacesShowFromInside() {
+        run(
+                "fill -4 99 -4 4 106 4 air",
+                "fill -14 99 12 14 112 12 magenta_concrete",
+                "tp @p 0.5 99 1.05 0 0");
+        settle();
+        double open = Shots.magenta(Shots.middle(shot("outer_faces_open_air"), 0.3));
+        run("fill -3 99 -3 3 104 1 oak_leaves[persistent=true]");
+        settle();
+        double behind = Shots.magenta(Shots.middle(shot("outer_faces"), 0.3));
+        run("fill -14 99 12 14 112 12 air");
+        check(open > 0.8 && behind < 0.65 * open, "the world behind covers " + open + " then " + behind + " of the view");
     }
 
     private void theBodyIsSeenThroughFoliage() {
