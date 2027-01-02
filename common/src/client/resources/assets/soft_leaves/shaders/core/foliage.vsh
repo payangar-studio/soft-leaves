@@ -29,11 +29,14 @@ out vec3 fromEyes;
 flat out vec2 fading;
 // The body to keep in sight, and how far this foliage opens before it.
 flat out vec4 sight;
+// How much shows of an outer face seen from within, below 0 for the other faces.
+flat out float fromWithin;
 
 // What the alpha of a vertex stands for: see LeavesQuads.
 const int STILL = 0;
 const int CLOSED = 1;
 const float OPENINGS = 100.0;
+const int FROM_WITHIN = 102;
 
 const float LIMIT = 0.5;
 
@@ -89,13 +92,20 @@ void main() {
     vec4 color = vec4(Color.rgb, 1.0);
     fading = vec2(0.0);
     sight = vec4(0.0);
+    fromWithin = -1.0;
     // A still block must coincide with the one of the mesh.
     if (kind != STILL) {
         vec4 view = fetchSprings(0, 0);
         // Nothing changes but the foliage that opens, around the eyes or before the body.
         float opening = float(kind - CLOSED) / OPENINGS;
-        fading = fetchSprings(2, 0).xy * opening;
-        sight = vec4(fetchSprings(1, 0).xyz, opening * view.z);
+        fading = fetchSprings(2, 0).xy;
+        if (kind >= FROM_WITHIN) {
+            opening = float(kind - FROM_WITHIN) / OPENINGS;
+            fromWithin = opening;
+        } else {
+            fading *= opening;
+            sight = vec4(fetchSprings(1, 0).xyz, opening * view.z);
+        }
         pos += displacement(pos);
         float brightest = max(max(max(color.r, color.g), color.b), 0.001);
         color.rgb *= mix(1.0, lightened(brightest) / brightest, view.y * opening * (1.0 - smoothstep(0.5, 2.0, length(pos))));

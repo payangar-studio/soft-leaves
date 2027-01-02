@@ -8,7 +8,9 @@ import com.payangar.softleaves.GameBootstrap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -83,5 +85,19 @@ class FoliageSearchTest {
         LongSet found = new LongOpenHashSet();
         foliage.collect(feet, height, reach, found);
         return found;
+    }
+
+    @Test
+    void foliageEndsWhereItsLeavesDo() {
+        BlockPos edge = new BlockPos(0, 5, 5);
+        assertEquals(Set.of(Direction.WEST), foliage.openSides(edge));
+        assertEquals(Set.of(), foliage.openSides(edge.east()));
+        // Those that cover only a part of the side, or are seen through.
+        for (Block other : List.of(Blocks.SNOW, Blocks.STONE_SLAB, Blocks.OAK_FENCE, Blocks.GLASS)) {
+            assertEquals(
+                    Set.of(Direction.WEST),
+                    LeavesLevel.search(pos -> pos.getX() >= 0, other).openSides(edge),
+                    other.toString());
+        }
     }
 }
