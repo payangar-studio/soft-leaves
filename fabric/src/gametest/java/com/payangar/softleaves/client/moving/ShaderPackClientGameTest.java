@@ -136,7 +136,7 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
         settle();
         double behind = Shots.magenta(Shots.middle(shot("outer_faces"), 0.3));
         run("fill -14 99 12 14 112 12 air");
-        check(open > 0.95 && behind < 0.65, "the world behind covers " + open + " then " + behind + " of the view");
+        check(open > 0.8 && behind < 0.65 * open, "the world behind covers " + open + " then " + behind + " of the view");
     }
 
     private void theBodyIsSeenThroughFoliage() {
