@@ -77,8 +77,8 @@ are integers, kept apart from the floats.
   of the API of Iris, or they would lose their shadow.
 - **Decision.** Leaves vanish through copies of their textures with fewer and fewer
   pixels, in the block atlas. A pixel has the same place in the order as without a
-  pack. While a face opens, it is cut in sixteen, and each part takes the copy
-  closest to what is left there, of 16 steps.
+  pack. While a face opens, it is cut in sixteen, in 64 within 0.6 block of the eyes,
+  and each part takes the copy closest to what is left there, of 16 steps.
 - **Decision.** The copies are made only when Iris is installed. A source of sprites
   adds them, which both loaders let a mod register: other leaves than vanilla's have
   theirs too.

@@ -23,7 +23,8 @@ sort, and leaves stay leaves.
   block of depth and 0.12 s. Before, they are shorter than the way to the leaves over
   a player who walks under them: those never change.
 - A block opens by how much open air lies between its middle and the eyes: fully with
-  none, not at all with a block of it. A trunk is not open air.
+  none, not at all with a block of it. A trunk is not open air, a fence is. It closes
+  over 0.15 s, for the leaves in between may be broken all of a sudden.
 - The leaves within 2 blocks of the eyes light up, less and less with distance, as
   the eyes come closer than 0.35 block to leaves. Dark leaves light up, bright ones
   do not change: the edge of foliage stays as it was.
