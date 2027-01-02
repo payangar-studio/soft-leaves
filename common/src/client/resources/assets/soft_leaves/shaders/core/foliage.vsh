@@ -100,6 +100,7 @@ void main() {
 
     sphericalVertexDistance = fog_spherical_distance(pos);
     cylindricalVertexDistance = fog_cylindrical_distance(pos);
-    vertexColor = color * sample_lightmap(Sampler2, UV2);
+    // The light is the low byte of each: another mod may keep something in the high one.
+    vertexColor = color * sample_lightmap(Sampler2, UV2 & 255);
     texCoord0 = UV0;
 }

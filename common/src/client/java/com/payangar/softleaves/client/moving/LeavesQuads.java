@@ -120,8 +120,6 @@ record LeavesQuads(
         }
 
         Vertex halfway(Vertex other) {
-            int sky = ((light >>> 16) + (other.light >>> 16)) / 2;
-            int block = ((light & 0xFFFF) + (other.light & 0xFFFF)) / 2;
             return new Vertex(
                     (x + other.x) / 2.0F,
                     (y + other.y) / 2.0F,
@@ -129,7 +127,8 @@ record LeavesQuads(
                     (u + other.u) / 2.0F,
                     (v + other.v) / 2.0F,
                     ARGB.average(color, other.color),
-                    sky << 16 | block);
+                    // Byte by byte too: the two that are not the light may hold something else.
+                    ARGB.average(light, other.light));
         }
     }
 

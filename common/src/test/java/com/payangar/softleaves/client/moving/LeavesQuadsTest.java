@@ -30,6 +30,14 @@ class LeavesQuadsTest {
         assertFalse(below.opaque(), "nothing shows through its holes");
     }
 
+    /** Another mod may keep something in the bytes next to those of the light. */
+    @Test
+    void whatIsNextToTheLightDoesNotChangeItHalfway() {
+        LeavesQuads.Vertex dark = new LeavesQuads.Vertex(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1, 0x49001200);
+        LeavesQuads.Vertex lit = new LeavesQuads.Vertex(1.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1, 0x48F00340);
+        assertEquals(0x00780020, dark.halfway(lit).light() & 0x00FF00FF);
+    }
+
     private static void quad(LeavesQuads.Builder into, float[][] corners) {
         for (float[] corner : corners) {
             into.add(new LeavesQuads.Vertex(corner[0], corner[1], corner[2], 0.0F, 0.0F, -1, 0));
