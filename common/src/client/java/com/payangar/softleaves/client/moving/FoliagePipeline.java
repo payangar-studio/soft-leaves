@@ -46,8 +46,8 @@ public final class FoliagePipeline {
     private static final int LINE_BYTES = TEXELS * 4 * Float.BYTES;
 
     private final RenderPipeline.Snippet block;
-    private final RenderPipeline cutoutPipeline;
-    private final RenderPipeline solidPipeline;
+    private RenderPipeline cutoutPipeline;
+    private RenderPipeline solidPipeline;
     private final BiFunction<String, RenderSetup, RenderType> renderTypes;
     private RenderType cutout;
     private RenderType solid;
@@ -67,9 +67,16 @@ public final class FoliagePipeline {
      */
     public FoliagePipeline(RenderPipeline.Snippet block, BiFunction<String, RenderSetup, RenderType> renderTypes) {
         this.block = block;
+        this.renderTypes = renderTypes;
+        renew();
+    }
+
+    /** Draws with new pipelines, the same as before, which no other mod has replaced yet. */
+    public void renew() {
         cutoutPipeline = builder(false).build();
         solidPipeline = builder(true).build();
-        this.renderTypes = renderTypes;
+        // Made again with them.
+        cutout = null;
     }
 
     /** To register, for a resource reload to build them. */

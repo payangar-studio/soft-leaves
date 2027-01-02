@@ -5,7 +5,7 @@ package com.payangar.softleaves.client.moving;
 public interface TerrainEffects {
     /**
      * Makes the mod draw the foliage out of the mesh with its effects too, whenever the terrain has them.
-     * Called once, when shaders can be built.
+     * Called before each frame, as a resource reload builds the shaders again.
      */
     void giveTo(FoliagePipeline foliage);
 }

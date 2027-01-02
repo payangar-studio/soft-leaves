@@ -1,6 +1,7 @@
 package com.payangar.softleaves.client.compat;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.moving.FoliagePipeline;
@@ -8,13 +9,13 @@ import com.payangar.softleaves.client.moving.TerrainEffects;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -43,30 +44,56 @@ public final class ImmersiveVfxEffects implements TerrainEffects {
      *
      * @param effects one of the sets of effects that ImmersiveVFX enumerates
      */
-    private record Variant(Object effects, RenderPipeline plain, RenderPipeline pipeline) {
-        int size() {
-            return pipeline.getShaderDefines().flags().size();
-        }
-    }
+    private record Variant(Object effects, RenderPipeline plain, RenderPipeline pipeline) {}
+
+    /** Any pipeline of the game, as last built: another one tells that the shaders were built again. */
+    private @Nullable CompiledRenderPipeline built;
+
+    private List<Variant> variants = List.of();
+
+    /** Whether ImmersiveVFX draws the foliage with the variants. */
+    private boolean given;
+
+    private boolean unknown;
 
     @Override
     public void giveTo(FoliagePipeline foliage) {
+        CompiledRenderPipeline now = RenderSystem.getCompiledPipelineNullable(RenderPipelines.CUTOUT_TERRAIN);
+        if (unknown || now == built) {
+            return;
+        }
+        boolean first = built == null;
+        built = now;
+        if (given && build()) {
+            return;
+        }
         try {
-            Map<Object, Map<RenderPipeline, RenderPipeline>> kept = keptPipelines();
-            List<Variant> variants = variants(foliage);
-            // The one with the most effects calls all that the others do.
-            Variant fullest =
-                    variants.stream().max(Comparator.comparingInt(Variant::size)).orElseThrow();
-            if (RenderSystem.getCompiledPipelineNullable(fullest.pipeline) == null) {
-                throw new IllegalStateException("The shaders do not fit together");
+            // ImmersiveVFX keeps what it drew a pipeline with: only new ones take, or lose, the variants.
+            if (!first) {
+                foliage.renew();
             }
-            for (Variant variant : variants) {
-                kept.computeIfAbsent(variant.effects, effects -> new IdentityHashMap<>())
-                        .put(variant.plain, variant.pipeline);
+            if (!given) {
+                variants = variants(foliage);
+            }
+            given = !given && build();
+            if (given) {
+                Map<Object, Map<RenderPipeline, RenderPipeline>> kept = keptPipelines();
+                for (Variant variant : variants) {
+                    kept.computeIfAbsent(variant.effects, effects -> new IdentityHashMap<>())
+                            .put(variant.plain, variant.pipeline);
+                }
+            } else {
+                LOGGER.warn("Moving leaves go without the effects of ImmersiveVFX: their shaders do not fit together");
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            LOGGER.warn("Moving leaves go without the shadows and the sway of this version of ImmersiveVFX", e);
+            unknown = true;
+            LOGGER.warn("Moving leaves go without the effects of this version of ImmersiveVFX", e);
         }
+    }
+
+    /** Builds them all: one that cannot be would stop the game once drawn. */
+    private boolean build() {
+        return variants.stream().allMatch(each -> RenderSystem.getCompiledPipelineNullable(each.pipeline) != null);
     }
 
     /** By set of effects, the pipelines it has made so far, each by the one it takes the place of. */

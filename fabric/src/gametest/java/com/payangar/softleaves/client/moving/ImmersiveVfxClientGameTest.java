@@ -3,13 +3,20 @@ package com.payangar.softleaves.client.moving;
 import com.payangar.softleaves.client.Shots;
 import com.payangar.softleaves.client.compat.ImmersiveVfxEffects;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.CloudStatus;
+import net.minecraft.server.packs.repository.PackRepository;
 
 /**
  * A hedge half under a roof, with the shadows and the sway of ImmersiveVFX: the leaves out of the mesh have
@@ -39,6 +46,9 @@ public class ImmersiveVfxClientGameTest implements FabricClientGameTest {
     private static final int FEW = 1000;
 
     private static final int MANY = 5000;
+
+    /** A resource pack. */
+    private static final String BROKEN = "broken_shaders";
 
     private ClientGameTestContext context;
     private TestSingleplayerContext world;
@@ -72,6 +82,7 @@ public class ImmersiveVfxClientGameTest implements FabricClientGameTest {
             theRoofCastsItsShadowOnTheLeaves();
             theLeavesSwayInStep();
             theLeavesFollowTheOptions();
+            aPackThatBreaksTheShadersTakesOnlyTheEffects();
             leavesMoveAroundABody();
         } finally {
             context.runOnClient(client -> client.gui.hud.toggle());
@@ -120,6 +131,48 @@ public class ImmersiveVfxClientGameTest implements FabricClientGameTest {
         settle();
         same("with the sway alone", shot("sway_alone_mesh"), swaying);
         check(Shots.differences(SHADE, still, swaying) > MANY, "the leaves do not follow the options");
+    }
+
+    /** Its resource pack may come, and go, at any time. */
+    private void aPackThatBreaksTheShadersTakesOnlyTheEffects() {
+        effects(true, true);
+        takeOut();
+        breakShaders(true);
+        settle();
+        effects(false, false);
+        settle();
+        BufferedImage out = shot("broken_out");
+        putBack();
+        same("with broken shaders", shot("broken_mesh"), out);
+        breakShaders(false);
+        effects(true, false);
+        settle();
+        leavesOutOfTheMeshLookTheSame("mended");
+    }
+
+    private void breakShaders(boolean broken) {
+        CompletableFuture<Void> reload = context.computeOnClient(client -> {
+            writeBrokenPack(client.getResourcePackDirectory().resolve(BROKEN));
+            PackRepository packs = client.getResourcePackRepository();
+            packs.reload();
+            check(broken ? packs.addPack("file/" + BROKEN) : packs.removePack("file/" + BROKEN), "no such pack");
+            return client.reloadResourcePacks();
+        });
+        context.waitFor(client -> reload.isDone());
+    }
+
+    private static void writeBrokenPack(Path pack) {
+        try {
+            Path shader = pack.resolve("assets/soft_leaves/shaders/core/foliage_immersivevfx.fsh");
+            Files.createDirectories(shader.getParent());
+            Files.writeString(
+                    pack.resolve("pack.mcmeta"),
+                    "{\"pack\": {\"description\": \"\", \"min_format\": %1$d, \"max_format\": %1$d}}"
+                            .formatted(SharedConstants.RESOURCE_PACK_FORMAT_MAJOR));
+            Files.writeString(shader, "#version 330\nvoid main() { broken }\n");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private void leavesMoveAroundABody() {
