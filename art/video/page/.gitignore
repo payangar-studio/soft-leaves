@@ -1,0 +1,5 @@
+# The link to the machine's Remotion, written by `mod video`.
+node_modules
+# Shots, sounds and images the edit takes: storyboard.md says where each comes from.
+public/
+out/
