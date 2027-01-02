@@ -71,7 +71,20 @@ final class PackLeaves {
             for (float[] corner : corners) {
                 move(corner, opening);
             }
-            thinOut(quads.copies()[quad / 4], opening);
+            thinOut(quads.copies()[quad / 4], at -> view.leftOfFace(at, opening));
+        }
+    }
+
+    /** @param shown from 0 to 1, how much of the faces of {@link LeavesQuads#fromWithin} shows */
+    void drawFromWithin(LeavesQuads quads, BlockPos pos, float shown) {
+        LeavesQuads.Vertices vertices = quads.cut();
+        place(pos);
+        for (int quad = 0; quad < vertices.quads(); quad++) {
+            read(vertices, quad);
+            for (float[] corner : corners) {
+                move(corner, shown);
+            }
+            thinOut(quads.copies()[quad / 4], at -> view.leftFromWithin(at, shown));
         }
     }
 
@@ -135,7 +148,12 @@ final class PackLeaves {
         }
     }
 
-    private void thinOut(ThinnedLeaves.@Nullable Copies copies, float opening) {
+    /** What is left of a face at a point, from 0 to 1. */
+    private interface Left {
+        float at(Vector3f point);
+    }
+
+    private void thinOut(ThinnedLeaves.@Nullable Copies copies, Left leaves) {
         blend(0.5F, 0.5F);
         int cuts = at.set(blended[X], blended[X + 1], blended[X + 2]).length() < CLOSE ? CLOSE_CUTS : CUTS;
         int least = ThinnedLeaves.STEPS;
@@ -143,7 +161,7 @@ final class PackLeaves {
         for (int i = 0; i < cuts * cuts; i++) {
             blend((i % cuts + 0.5F) / cuts, (i / cuts + 0.5F) / cuts);
             at.set(blended[X], blended[X + 1], blended[X + 2]);
-            float left = view.leftOfFace(at, opening);
+            float left = leaves.at(at);
             // Without copies, all or nothing.
             steps[i] = copies == null
                     ? Math.round(left) * ThinnedLeaves.STEPS
