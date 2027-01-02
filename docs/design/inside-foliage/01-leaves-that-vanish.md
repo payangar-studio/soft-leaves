@@ -46,9 +46,10 @@ sort, and leaves stay leaves.
   each shows its face to the other. Where foliage meets the air, nothing faces the
   inside: the last block looked missing.
 
-`OuterFaces` finds, each tick, the leaves around the eyes with a side that no leaves
-and no full face of another block close. The faces on those sides are drawn a second
-time, turned to the inside, over the mesh: no block leaves it for that.
+`OuterFaces` finds, each tick, the leaves around the eyes with a side where there are
+no leaves. The faces on those sides are drawn a second time, turned to the inside, over
+the mesh: no block leaves it for that. They are 0.004 block inside, for snow, a slab or
+glass may have a face in the same plane. Against a full block, the game makes no face.
 
 | They appear | How |
 |---|---|
