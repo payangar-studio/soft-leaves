@@ -69,4 +69,15 @@ class FoliageViewTest {
         assertEquals(1.0F, view.lightened(close, 1.0F, 0.9F));
         assertEquals(1.0F, view.lightened(new Vector3f(2.0F, 0.0F, 0.0F), 1.0F, 0.1F));
     }
+
+    @Test
+    void outerFacesAppearAsTheyComeCloserAndGoRightBeforeTheEyes() {
+        FoliageView view = firstPerson(1.0F);
+        assertEquals(0.0F, view.leftFromWithin(new Vector3f(4.6F, 0.0F, 0.0F), 1.0F));
+        float far = view.leftFromWithin(new Vector3f(3.7F, 0.0F, 0.0F), 1.0F);
+        assertTrue(far > 0.2F && far < 0.8F, "they pop up: " + far);
+        assertEquals(1.0F, view.leftFromWithin(new Vector3f(2.0F, 0.0F, 0.0F), 1.0F));
+        assertEquals(0.5F, view.leftFromWithin(new Vector3f(2.0F, 0.0F, 0.0F), 0.5F));
+        assertEquals(0.0F, view.leftFromWithin(new Vector3f(0.2F, 0.0F, 0.0F), 1.0F));
+    }
 }

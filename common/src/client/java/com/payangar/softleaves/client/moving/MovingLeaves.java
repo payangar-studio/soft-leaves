@@ -77,6 +77,7 @@ public final class MovingLeaves {
     final LeavesOutOfMesh leaves = new LeavesOutOfMesh(Util::getNanos);
     final FoliageField field = new FoliageField();
     private final Long2ObjectOpenHashMap<LeavesQuads> quads = new Long2ObjectOpenHashMap<>();
+    private final OuterFaces outerFaces = new OuterFaces();
     private final FoliageMovers movers = new FoliageMovers();
     private final EyesInFoliage eyes = EyesInFoliage.INSTANCE;
     /** Read by the client gametests too. */
@@ -135,6 +136,7 @@ public final class MovingLeaves {
             displayedMeshes.clear();
             leaves.clear();
             quads.clear();
+            outerFaces.clear();
             field.clear();
             movers.clear();
             sight.clear();
@@ -155,7 +157,9 @@ public final class MovingLeaves {
         Vec3 body = bodyInSight(minecraft);
         if (body == null) {
             sight.clear();
+            outerFaces.find(new FoliageSearch(level), camera, this::isTranslucent);
         } else {
+            outerFaces.clear();
             sight.find(new FoliageSearch(level), camera, body);
         }
         LongSet hidden = leaves.hidden();
@@ -271,11 +275,39 @@ public final class MovingLeaves {
             FoliageView view = view(camera, body);
             submitToPack(collector, pose, view, false);
             submitToPack(collector, pose, view, true);
+            submitOuterFacesToPack(collector, pose, view);
             return;
         }
         pipeline.prepare(field, eyes, camera, body);
         submit(collector, pose, camera, false);
         submit(collector, pose, camera, true);
+        if (body == null) {
+            collector.submitCustomGeometry(
+                    pose,
+                    pipeline.renderType(false),
+                    (at, builder) -> forEachOuterFace(
+                            camera,
+                            (leavesQuads, pos, shown) -> leavesQuads.drawFromWithin(builder, pos, camera, shown)));
+        }
+    }
+
+    private void submitOuterFacesToPack(SubmitNodeCollector collector, PoseStack pose, FoliageView view) {
+        if (view.sight() != null) {
+            return;
+        }
+        collector.submitCustomGeometry(pose, pipeline.packRenderType(false), (at, builder) -> {
+            PackLeaves pack = new PackLeaves(builder, view, true, true);
+            BlockPos origin = BlockPos.containing(view.camera());
+            forEachOuterFace(view.camera(), (leavesQuads, pos, shown) -> {
+                shaderPacks.beginBlock(builder, level.getBlockState(pos), pos.subtract(origin));
+                pack.drawFromWithin(leavesQuads, pos, shown);
+            });
+            shaderPacks.endBlock(builder);
+        });
+    }
+
+    private void forEachOuterFace(Vec3 camera, OuterFaces.Drawing drawing) {
+        outerFaces.forEach(new FoliageSearch(level), eyes, camera, this::bake, drawing);
     }
 
     private FoliageView view(Vec3 camera, @Nullable Vec3 body) {
@@ -373,6 +405,7 @@ public final class MovingLeaves {
         if (separateOcclusion != (shaderPacks.inUse() && shaderPacks.separatesOcclusion())) {
             separateOcclusion = !separateOcclusion;
             quads.clear();
+            outerFaces.clear();
         }
         for (DisplayedMesh mesh = displayedMeshes.poll(); mesh != null; mesh = displayedMeshes.poll()) {
             if (leaves.blocks().isEmpty()) {
@@ -387,6 +420,7 @@ public final class MovingLeaves {
 
     /** A mesh is built again when a block, the light or the biome changes: the quads follow it. */
     private void refresh(long section) {
+        outerFaces.refresh(section);
         FoliageSearch foliage = new FoliageSearch(level);
         for (long pos : leaves.blocks().keySet().toLongArray()) {
             if (SectionPos.blockToSection(pos) == section) {
@@ -438,13 +472,19 @@ public final class MovingLeaves {
         if (known != null) {
             return known;
         }
+        LeavesQuads baked = bake(packed);
+        if (baked != null) {
+            quads.put(packed, baked);
+        }
+        return baked;
+    }
+
+    /** Null for a block no longer leaves. */
+    private @Nullable LeavesQuads bake(long packed) {
         BlockPos pos = BlockPos.of(packed);
         BlockState state = level.getBlockState(pos);
-        if (!new FoliageSearch(level).isLeaves(pos)) {
-            return null;
-        }
-        LeavesQuads baked = LeavesQuads.bake(faces, level, pos, state, separateOcclusion);
-        quads.put(packed, baked);
-        return baked;
+        return new FoliageSearch(level).isLeaves(pos)
+                ? LeavesQuads.bake(faces, level, pos, state, separateOcclusion)
+                : null;
     }
 }
