@@ -2,6 +2,8 @@ package com.payangar.softleaves.neoforge.client;
 
 import com.payangar.softleaves.CommonEntrypoint;
 import com.payangar.softleaves.client.ClientEntrypoint;
+import com.payangar.softleaves.client.compat.ImmersiveVfxEffects;
+import com.payangar.softleaves.client.compat.ImmersiveVfxFaces;
 import com.payangar.softleaves.client.compat.IrisShaderPacks;
 import com.payangar.softleaves.client.compat.SodiumBlockFaces;
 import com.payangar.softleaves.client.inside.EyesInFoliage;
@@ -52,8 +54,14 @@ public final class NeoForgeClientEntrypoint {
             FoliagePipeline pipeline = new FoliagePipeline(RenderPipelines.BLOCK_SNIPPET, RenderType::create);
             pipeline.pipelines().forEach(event::registerPipeline);
             BlockFaces faces = BlockFaces::vanilla;
-            MovingLeaves.INSTANCE.setDrawing(
-                    pipeline, ModList.get().isLoaded(SodiumBlockFaces.MOD_ID) ? new SodiumBlockFaces(faces) : faces);
+            if (ModList.get().isLoaded(SodiumBlockFaces.MOD_ID)) {
+                faces = new SodiumBlockFaces(faces);
+            }
+            if (ModList.get().isLoaded(ImmersiveVfxEffects.MOD_ID)) {
+                MovingLeaves.INSTANCE.setTerrainEffects(new ImmersiveVfxEffects());
+                faces = new ImmersiveVfxFaces(faces);
+            }
+            MovingLeaves.INSTANCE.setDrawing(pipeline, faces);
         });
         boolean iris = ModList.get().isLoaded(IrisShaderPacks.MOD_ID);
         if (iris) {

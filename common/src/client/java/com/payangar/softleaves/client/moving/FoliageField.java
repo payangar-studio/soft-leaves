@@ -224,7 +224,7 @@ final class FoliageField {
         return false;
     }
 
-    /** How far foliage is pushed at a point. The shader {@code core/foliage.vsh} holds the same formula. */
+    /** How far foliage is pushed at a point. The shaders hold the same formula, in {@code foliage_vertex.glsl}. */
     Vector3f displacement(Vec3 point) {
         Vector3f sum = new Vector3f();
         Vector3f push = new Vector3f();

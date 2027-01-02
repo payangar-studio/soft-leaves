@@ -86,6 +86,8 @@ public final class MovingLeaves {
     /** Where the eyes go, in blocks per tick. */
     private Vec3 eyesSpeed = Vec3.ZERO;
     private ShaderPacks shaderPacks = ShaderPacks.NONE;
+    /** Null once they are given to the foliage. */
+    private @Nullable TerrainEffects terrainEffects;
     /** Whether the quads kept hold the ambient occlusion apart. */
     private boolean separateOcclusion;
     private StagedVertexBuffer shadowBuffer;
@@ -111,6 +113,11 @@ public final class MovingLeaves {
         packs.onShadows(this::drawShadows);
     }
 
+    /** Called by a loader when the player has a mod with effects on the terrain. */
+    public void setTerrainEffects(TerrainEffects effects) {
+        terrainEffects = effects;
+    }
+
     /** Whether a model gives no quads for this block, left out of the mesh being built. Called by the workers. */
     public boolean isLeftOut(BlockAndTintGetter level, BlockPos pos) {
         // The mesh is built from a copy of the level. Elsewhere, the position may not even be the block's.
@@ -133,6 +140,10 @@ public final class MovingLeaves {
 
     /** Called at the end of each client tick. */
     public void tick(Minecraft minecraft) {
+        if (terrainEffects != null && minecraft.isGameLoadFinished()) {
+            terrainEffects.giveTo(pipeline);
+            terrainEffects = null;
+        }
         if (minecraft.level != level) {
             level = minecraft.level;
             displayedMeshes.clear();

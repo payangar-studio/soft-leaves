@@ -45,6 +45,7 @@ public final class FoliagePipeline {
     private static final int TEXELS = 3;
     private static final int LINE_BYTES = TEXELS * 4 * Float.BYTES;
 
+    private final RenderPipeline.Snippet block;
     private final RenderPipeline cutoutPipeline;
     private final RenderPipeline solidPipeline;
     private final BiFunction<String, RenderSetup, RenderType> renderTypes;
@@ -65,16 +66,19 @@ public final class FoliagePipeline {
      * @param renderTypes {@code RenderType.create}
      */
     public FoliagePipeline(RenderPipeline.Snippet block, BiFunction<String, RenderSetup, RenderType> renderTypes) {
-        cutoutPipeline = pipeline(block, "moving_foliage_cutout")
-                .withShaderDefine("ALPHA_CUTOUT", 0.5F)
-                .build();
-        solidPipeline = pipeline(block, "moving_foliage_solid").build();
+        this.block = block;
+        cutoutPipeline = builder(false).build();
+        solidPipeline = builder(true).build();
         this.renderTypes = renderTypes;
     }
 
     /** To register, for a resource reload to build them. */
     public List<RenderPipeline> pipelines() {
         return List.of(cutoutPipeline, solidPipeline);
+    }
+
+    public RenderPipeline pipeline(boolean opaque) {
+        return opaque ? solidPipeline : cutoutPipeline;
     }
 
     RenderType renderType(boolean opaque) {
@@ -106,15 +110,17 @@ public final class FoliagePipeline {
                 .createRenderSetup();
     }
 
-    private static RenderPipeline.Builder pipeline(RenderPipeline.Snippet block, String name) {
-        return RenderPipeline.builder(block)
+    /** What {@link #pipeline} is built from, for a variant with other shaders. */
+    public RenderPipeline.Builder builder(boolean opaque) {
+        RenderPipeline.Builder builder = RenderPipeline.builder(block)
                 .withBindGroupLayout(BindGroupLayout.builder()
                         .withUniform(SPRINGS, UniformType.COMBINED_IMAGE_SAMPLER)
                         .build())
-                .withLocation(id("pipeline/" + name))
+                .withLocation(id("pipeline/moving_foliage_" + (opaque ? "solid" : "cutout")))
                 .withVertexShader(id("core/foliage"))
                 .withFragmentShader(id("core/foliage"))
                 .withColorTargetState(ColorTargetState.DEFAULT);
+        return opaque ? builder : builder.withShaderDefine("ALPHA_CUTOUT", 0.5F);
     }
 
     private RenderSetup.RenderSetupBuilder setup(RenderPipeline pipeline) {

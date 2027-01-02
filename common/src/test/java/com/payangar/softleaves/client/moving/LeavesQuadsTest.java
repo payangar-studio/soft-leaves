@@ -32,10 +32,10 @@ class LeavesQuadsTest {
 
     /** Another mod may keep something in the bytes next to those of the light. */
     @Test
-    void whatIsNextToTheLightDoesNotChangeItHalfway() {
+    void whatIsNextToTheLightIsHalvedApart() {
         LeavesQuads.Vertex dark = new LeavesQuads.Vertex(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1, 0x49001200);
         LeavesQuads.Vertex lit = new LeavesQuads.Vertex(1.0F, 0.0F, 0.0F, 0.0F, 0.0F, -1, 0x48F00340);
-        assertEquals(0x00780020, dark.halfway(lit).light() & 0x00FF00FF);
+        assertEquals(0x48780A20, dark.halfway(lit).light());
     }
 
     private static void quad(LeavesQuads.Builder into, float[][] corners) {
