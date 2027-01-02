@@ -67,7 +67,7 @@ kind = "file"
 
 [[files]]
 path = ".github/workflows/mod-publish.yml"
-sha256 = "2b6acc5758955ffce3ed05aa15b9c62613ca86727ba43b010e8ddfd12119a02c"
+sha256 = "318a952697a7f43ecb52c6be20e4c7f669877a59f8809c8eed0bd686069c611e"
 kind = "file"
 
 [[files]]
@@ -97,7 +97,7 @@ kind = "file"
 
 [[files]]
 path = "AGENTS.md"
-sha256 = "b03d0ff65783e2f424db16ca7df89d9793f075dd1f8e9f9da653c7655c09098e"
+sha256 = "0d6cc7454651b92767817c5daf7225789c3d18f77efb630fa46d8a9b8e9507be"
 kind = "block"
 
 [[files]]
