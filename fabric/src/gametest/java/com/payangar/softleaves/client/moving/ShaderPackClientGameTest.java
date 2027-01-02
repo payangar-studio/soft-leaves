@@ -129,7 +129,7 @@ public class ShaderPackClientGameTest implements FabricClientGameTest {
         run(
                 "fill -4 99 -4 4 106 4 air",
                 "fill -14 99 12 14 112 12 magenta_concrete",
-                "tp @p 0.5 99 0.5 0 0");
+                "tp @p 0.5 99 1.05 0 0");
         settle();
         double open = Shots.magenta(Shots.middle(shot("outer_faces_open_air"), 0.3));
         run("fill -3 99 -3 3 104 1 oak_leaves[persistent=true]");
