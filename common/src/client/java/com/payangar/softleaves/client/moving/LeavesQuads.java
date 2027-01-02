@@ -21,26 +21,19 @@ import org.jspecify.annotations.Nullable;
  *
  * @param whole for a block that nothing moves
  * @param cut the same faces, each cut in four to bend
- * @param heap what they turn into around the eyes
  * @param opaque whether the graphics options fill the holes of its texture
  * @param copies of the texture of each face, for the shader packs
- * @param heapCopies of the texture of the heap
  */
 record LeavesQuads(
         Vertices whole,
         Vertices cut,
-        Vertices heap,
         boolean opaque,
-        ThinnedLeaves.@Nullable Copies[] copies,
-        ThinnedLeaves.@Nullable Copies heapCopies) {
+        ThinnedLeaves.@Nullable Copies[] copies) {
     /** The alpha tells the shader what a vertex belongs to: a block that must coincide with the one of the mesh, */
     private static final int STILL = 0;
 
-    /** a heap, */
-    private static final int HEAP = 1;
-
-    /** or the faces of a block out of the mesh, from this one, closed, by so many steps to fully open. */
-    private static final int CLOSED = 150;
+    /** or a block out of the mesh, from this one, as seen from outside, by so many steps to fully open. */
+    private static final int CLOSED = 1;
 
     private static final int OPENINGS = 100;
 
@@ -134,8 +127,7 @@ record LeavesQuads(
         ThinnedLeaves.Copies[] copies = new ThinnedLeaves.Copies[whole.quads()];
         Arrays.setAll(copies, whole::copies);
         boolean opaque = ModelBlockRenderer.forceOpaque(minecraft.options.cutoutLeaves().get(), state);
-        Vertices heap = FoliageHeap.bake(level, pos, state);
-        return new LeavesQuads(whole, cutInFour(whole), heap, opaque, copies, heap.copies(0));
+        return new LeavesQuads(whole, cutInFour(whole), opaque, copies);
     }
 
     private static Vertices collect(
@@ -188,14 +180,10 @@ record LeavesQuads(
     /**
      * Draws the block out of the mesh, moved by the springs and opened by the eyes.
      *
-     * @param opening from 0 to 1, how far its foliage opens before the body
+     * @param opening from 0 to 1, how far its foliage opens around the eyes or before the body
      */
     void draw(VertexConsumer builder, BlockPos pos, Vec3 camera, float opening) {
         draw(cut, CLOSED + Math.round(OPENINGS * opening), builder, pos, camera);
-    }
-
-    void drawHeap(VertexConsumer builder, BlockPos pos, Vec3 camera) {
-        draw(heap, HEAP, builder, pos, camera);
     }
 
     private static void draw(Vertices vertices, int alpha, VertexConsumer builder, BlockPos pos, Vec3 camera) {
