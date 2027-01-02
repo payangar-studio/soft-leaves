@@ -10,6 +10,8 @@ This repository is a Minecraft mod managed with `mc-cli` (`mod` binary). Each Mi
 - `changelogs/`: the release notes, one file per version, written by hand.
 - client.toml at the root, optional: the client preferences of `mod run --human` (player name, memory, window, game options), shared by everyone working on the mod; each person's own go in the `[client]` table of their machine configuration.
 - art/textures/, once a texture is drawn: the sources of the textures, drawn or reworked by a person, one `.kra` per texture, versioned; their PNGs are exported into the mod's assets.
+- art/3d/, once a 3D image is made: the script of its scene and the models it reads, one folder per scene, versioned.
+- art/video/, once a video is made: its storyboard and its edit, one folder per video, versioned.
 - `common/`, `fabric/`, `neoforge/`: the mod's code, one subproject per loader plus the shared code; a single-loader mod has only its loader's subproject.
 - Mixin configurations: in the resources of the subproject holding their mixins, named `<id>.mixins.json` (every loader), `<id>.fabric.mixins.json` or `<id>.neoforge.mixins.json` (one loader), `<id>.client.mixins.json` (Fabric client resources). The build declares only these names.
 - The socle, rewritten by `mod update`: `.mod/`, `build-logic/`, the Gradle wrapper and `settings.gradle.kts`, the socle's skills and agents, its workflows (`mod-` prefix) and this block.
@@ -28,6 +30,8 @@ This repository is a Minecraft mod managed with `mc-cli` (`mod` binary). Each Mi
 | Hand a texture to another agent, in its own Orca tab, and go on with other work; follow the `mod-texture` skill | `mod texture generate <texture> "<request>" --worker` |
 | Have a person draw a texture, prepared in their editor; follow the `mod-texture` skill | `mod texture open <texture> [--base <vanilla>]... [--reference <vanilla>]...` |
 | Write a texture's PNG into the mod's assets | `mod texture export [<texture>]` |
+| Make a 3D image or animation with the person, such as a title, a logo or an image of the page: hand it to an agent that has the tools, in its own Orca tab, and go on with other work | `mod 3d open <scene> "<request>" --worker` |
+| Make a video with the person, a trailer or a clip: hand it to an agent that has the tools, in its own Orca tab, and go on with other work | `mod video open <video> "<request>" --worker` |
 
 Every command runs without a terminal: a missing value is an error that names the argument to pass. Never pass `--force` without the user's go: it overwrites what they changed.
 
