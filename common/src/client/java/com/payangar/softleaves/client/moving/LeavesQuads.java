@@ -45,6 +45,9 @@ record LeavesQuads(
     /** How far from a side of the block a face may be and still close it, in blocks. */
     private static final float FLUSH = 0.001F;
 
+    /** The faces seen from within are this far inside, in blocks: snow or a slab may have its own in their plane. */
+    private static final float INSET = 0.004F;
+
     /** Colours and light are kept apart from the floats: some of them would not survive as one. */
     static final int FLOATS = 5;
 
@@ -105,6 +108,17 @@ record LeavesQuads(
     }
 
     record Vertex(float x, float y, float z, float u, float v, int color, int light) {
+        Vertex moved(Direction way, float by) {
+            return new Vertex(
+                    x + way.getStepX() * by,
+                    y + way.getStepY() * by,
+                    z + way.getStepZ() * by,
+                    u,
+                    v,
+                    color,
+                    light);
+        }
+
         Vertex halfway(Vertex other) {
             int sky = ((light >>> 16) + (other.light >>> 16)) / 2;
             int block = ((light & 0xFFFF) + (other.light & 0xFFFF)) / 2;
@@ -160,7 +174,7 @@ record LeavesQuads(
                 if (whole.closes(quad, side)) {
                     // From the same corner: the quad stays split along the same diagonal.
                     for (int corner : new int[] {0, 3, 2, 1}) {
-                        turned.add(whole.vertex(quad * 4 + corner));
+                        turned.add(whole.vertex(quad * 4 + corner).moved(side.getOpposite(), INSET));
                     }
                 }
             }

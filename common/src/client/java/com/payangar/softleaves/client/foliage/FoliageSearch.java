@@ -25,16 +25,11 @@ public record FoliageSearch(BlockGetter level) {
         return !isLeaves(pos) && !level.getBlockState(pos).isSolidRender();
     }
 
-    /** The sides of a leaves block where foliage ends, and where no other block has a face of its own. */
+    /** The sides of a leaves block where foliage ends. */
     public Set<Direction> openSides(BlockPos pos) {
         Set<Direction> open = EnumSet.noneOf(Direction.class);
         for (Direction side : Direction.values()) {
-            BlockPos next = pos.relative(side);
-            if (!isLeaves(next)
-                    && level.getBlockState(next)
-                            .getCollisionShape(level, next)
-                            .getFaceShape(side.getOpposite())
-                            .isEmpty()) {
+            if (!isLeaves(pos.relative(side))) {
                 open.add(side);
             }
         }

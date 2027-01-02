@@ -88,15 +88,16 @@ class FoliageSearchTest {
     }
 
     @Test
-    void foliageEndsWhereNoOtherBlockHasAFace() {
+    void foliageEndsWhereItsLeavesDo() {
         BlockPos edge = new BlockPos(0, 5, 5);
         assertEquals(Set.of(Direction.WEST), foliage.openSides(edge));
         assertEquals(Set.of(), foliage.openSides(edge.east()));
-        for (Block other : List.of(Blocks.STONE, Blocks.GLASS)) {
-            assertEquals(Set.of(), LeavesLevel.search(pos -> pos.getX() >= 0, other).openSides(edge), other.toString());
+        // Those that cover only a part of the side, or are seen through.
+        for (Block other : List.of(Blocks.SNOW, Blocks.STONE_SLAB, Blocks.OAK_FENCE, Blocks.GLASS)) {
+            assertEquals(
+                    Set.of(Direction.WEST),
+                    LeavesLevel.search(pos -> pos.getX() >= 0, other).openSides(edge),
+                    other.toString());
         }
-        assertEquals(
-                Set.of(Direction.WEST),
-                LeavesLevel.search(pos -> pos.getX() >= 0, Blocks.SHORT_GRASS).openSides(edge));
     }
 }

@@ -2,6 +2,7 @@ package com.payangar.softleaves.client.moving;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Set;
 import net.minecraft.core.Direction;
@@ -24,6 +25,8 @@ class LeavesQuadsTest {
         assertEquals(4, below.cut().quads());
         assertEquals(new Vector3f(0.0F, 1.0F, 0.0F), normal(below.whole()));
         assertEquals(new Vector3f(0.0F, 1.0F, 0.0F), normal(below.cut()));
+        float height = below.whole().vertex(0).y();
+        assertTrue(height > 0.0F && height < 0.01F, "in the plane of the face of another block: " + height);
         assertFalse(below.opaque(), "nothing shows through its holes");
     }
 
