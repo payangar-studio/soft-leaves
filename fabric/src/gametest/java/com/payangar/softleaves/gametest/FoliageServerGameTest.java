@@ -125,7 +125,32 @@ public class FoliageServerGameTest {
             }
         }
         Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 1.0, 1.5));
-        helper.walkTo(pig, new BlockPos(3, 1, 6), 1.0F).thenSucceed();
+        BlockPos target = new BlockPos(3, 1, 6);
+        helper.walkTo(pig, target, 1.0F)
+                .thenWaitUntil(() -> helper.assertEntityPresent(EntityType.PIG, target))
+                .thenSucceed();
+    }
+
+    /** A mob walks through deep foliage with its feet on the ground: it has nothing to jump over. */
+    @GameTest(maxTicks = 300)
+    public void mobsDoNotJumpInsideLeaves(GameTestHelper helper) {
+        for (int x = 0; x < 8; x++) {
+            for (int z = 0; z < 8; z++) {
+                helper.setBlock(x, 0, z, Blocks.STONE);
+                for (int y = 1; y <= 3 && z >= 2 && z <= 5; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), LEAVES);
+                }
+            }
+        }
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 1.0, 0.5));
+        double ground = helper.absoluteVec(new Vec3(3.5, 1.0, 0.5)).y;
+        double[] highest = {0.0};
+        helper.onEachTick(() -> highest[0] = Math.max(highest[0], pig.getY() - ground));
+        BlockPos target = new BlockPos(3, 1, 7);
+        helper.walkTo(pig, target, 1.0F)
+                .thenWaitUntil(() -> helper.assertEntityPresent(EntityType.PIG, target))
+                .thenExecute(() -> helper.assertTrue(highest[0] < 0.1, "the pig rose by " + highest[0]))
+                .thenSucceed();
     }
 
     /** Vanilla derives the light, the weather and the ambient leaves from the shape without a mover. */

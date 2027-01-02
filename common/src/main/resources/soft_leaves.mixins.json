@@ -9,6 +9,7 @@
     "EntityMixin",
     "EntityMovementAccessor",
     "LeavesBlockMixin",
+    "MoveControlMixin",
     "UntintedParticleLeavesBlockAccessor",
     "WalkNodeEvaluatorMixin"
   ],
