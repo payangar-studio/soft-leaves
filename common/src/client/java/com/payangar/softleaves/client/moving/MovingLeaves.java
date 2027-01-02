@@ -85,7 +85,9 @@ public final class MovingLeaves {
     /** Whether the quads kept hold the ambient occlusion apart. */
     private boolean separateOcclusion;
     private ByteBufferBuilder shadowBytes;
-    private BlockFaces faces;
+    /** Read by the client gametests too. */
+    BlockFaces faces;
+
     FoliagePipeline pipeline;
     private ClientLevel level;
     private long ticks;
