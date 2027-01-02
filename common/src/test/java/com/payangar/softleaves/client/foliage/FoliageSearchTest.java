@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.payangar.softleaves.GameBootstrap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
@@ -64,6 +67,16 @@ class FoliageSearchTest {
         assertEquals(1.0, gap.airBetween(new Vec3(2.5, 0.5, 0.5), new Vec3(0.5, 0.5, 0.5)), 1.0E-9);
         assertEquals(Math.sqrt(2.0), gap.airBetween(new Vec3(0.5, 0.5, 0.5), new Vec3(2.5, 2.5, 0.5)), 1.0E-9);
         assertEquals(0.25, gap.airBetween(new Vec3(1.25, 0.5, 0.5), new Vec3(1.5, 0.5, 0.5)), 1.0E-9);
+    }
+
+    @Test
+    void onlyAWholeBlockIsNotOpenAir() {
+        Vec3 from = new Vec3(0.5, 0.5, 0.5);
+        Vec3 to = new Vec3(2.5, 0.5, 0.5);
+        for (Block open : List.of(Blocks.OAK_FENCE, Blocks.SNOW, Blocks.OAK_SLAB, Blocks.CHEST)) {
+            assertEquals(1.0, LeavesLevel.search(pos -> pos.getX() != 1, open).airBetween(from, to), 1.0E-9, "" + open);
+        }
+        assertEquals(0.0, LeavesLevel.search(pos -> pos.getX() != 1, Blocks.OAK_LOG).airBetween(from, to), 1.0E-9);
     }
 
     private LongSet around(Vec3 feet, double height, double reach) {

@@ -2,6 +2,9 @@ package com.payangar.softleaves.client.inside;
 
 import com.payangar.softleaves.client.foliage.FoliageSearch;
 import com.payangar.softleaves.client.foliage.FoliageShade;
+import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterable;
+import it.unimi.dsi.fastutil.longs.LongIterator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -38,6 +41,9 @@ public final class EyesInFoliage {
     private static final float LIT_SECONDS = 0.08F;
     private static final float PARTING_SECONDS = 0.15F;
 
+    /** A block opens at once, or a fall would bring its faces against the eyes, but may close all of a sudden. */
+    private static final float CLOSING_SECONDS = 0.15F;
+
     /** Foliage brakes the eyes within a few ticks: their entry speed is felt this much longer. */
     private static final float MOMENTUM_SECONDS = 0.3F;
 
@@ -59,6 +65,7 @@ public final class EyesInFoliage {
     private float lit;
     private float momentum;
     private float parting;
+    private Long2FloatOpenHashMap openings = new Long2FloatOpenHashMap();
 
     EyesInFoliage() {}
 
@@ -69,6 +76,7 @@ public final class EyesInFoliage {
         lit = 0.0F;
         momentum = 0.0F;
         parting = 0.0F;
+        openings = new Long2FloatOpenHashMap();
     }
 
     /**
@@ -129,8 +137,29 @@ public final class EyesInFoliage {
         return Mth.lerp(entered, WHOLE_AT, thirdPerson ? 2.4F : 0.9F);
     }
 
-    /** From 0, as from outside, to 1: how far a block opens around the eyes, as it belongs to the same foliage. */
-    public static float opening(FoliageSearch foliage, BlockPos pos, Vec3 eyes) {
+    /** Follows for a frame how far the blocks out of the mesh open. */
+    public void open(FoliageSearch foliage, LongIterable blocks, Vec3 eyes, float seconds) {
+        Long2FloatOpenHashMap opened = new Long2FloatOpenHashMap();
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (LongIterator positions = blocks.iterator(); positions.hasNext(); ) {
+            long pos = positions.nextLong();
+            float target = opening(foliage, at.set(pos), eyes);
+            // Breaking the leaves before the eyes puts open air before those behind.
+            float opening = Math.max(target, follow(openings.get(pos), target, seconds, CLOSING_SECONDS));
+            if (opening > 0.0F) {
+                opened.put(pos, opening);
+            }
+        }
+        openings = opened;
+    }
+
+    /** From 0, as from outside, to 1: how far a block opens around the eyes. */
+    public float openingOf(long pos) {
+        return openings.get(pos);
+    }
+
+    /** How far a block should open, as it belongs to the same foliage as the eyes. */
+    static float opening(FoliageSearch foliage, BlockPos pos, Vec3 eyes) {
         Vec3 middle = Vec3.atCenterOf(pos);
         if (middle.distanceToSqr(eyes) >= AROUND * AROUND) {
             return 0.0F;

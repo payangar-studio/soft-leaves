@@ -3,15 +3,20 @@ package com.payangar.softleaves.client.foliage;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 
-/** A level of leaves and air. */
-public record LeavesLevel(Predicate<BlockPos> leaves) implements BlockGetter {
+/** A level of leaves, and of one other block: air unless told. */
+public record LeavesLevel(Predicate<BlockPos> leaves, Block other) implements BlockGetter {
     public static FoliageSearch search(Predicate<BlockPos> leaves) {
-        return new FoliageSearch(new LeavesLevel(leaves));
+        return search(leaves, Blocks.AIR);
+    }
+
+    public static FoliageSearch search(Predicate<BlockPos> leaves, Block other) {
+        return new FoliageSearch(new LeavesLevel(leaves, other));
     }
 
     @Override
@@ -21,7 +26,7 @@ public record LeavesLevel(Predicate<BlockPos> leaves) implements BlockGetter {
 
     @Override
     public BlockState getBlockState(BlockPos pos) {
-        return (leaves.test(pos) ? Blocks.OAK_LEAVES : Blocks.AIR).defaultBlockState();
+        return (leaves.test(pos) ? Blocks.OAK_LEAVES : other).defaultBlockState();
     }
 
     @Override

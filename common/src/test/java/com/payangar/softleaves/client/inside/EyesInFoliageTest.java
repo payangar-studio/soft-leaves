@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.payangar.softleaves.GameBootstrap;
 import com.payangar.softleaves.client.foliage.FoliageSearch;
 import com.payangar.softleaves.client.foliage.LeavesLevel;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -63,6 +64,22 @@ class EyesInFoliageTest {
         assertEquals(1.0F, EyesInFoliage.opening(foliage, new BlockPos(0, 2, 1), at));
         assertEquals(0.0F, EyesInFoliage.opening(foliage, new BlockPos(2, 0, 0), at));
         assertEquals(0.0F, EyesInFoliage.opening(foliage, new BlockPos(2, 1, 1), at));
+    }
+
+    @Test
+    void leavesBehindTheOnesBrokenCloseLittleByLittle() {
+        BlockPos behind = new BlockPos(2, 0, 0);
+        LongSet blocks = LongSet.of(behind.asLong());
+        Vec3 at = new Vec3(0.9, 0.5, 0.5);
+        eyes.open(LeavesLevel.search(pos -> true), blocks, at, FRAME);
+        assertEquals(1.0F, eyes.openingOf(behind.asLong()), "it does not open at once");
+        FoliageSearch broken = LeavesLevel.search(pos -> pos.getX() != 1);
+        eyes.open(broken, blocks, at, FRAME);
+        assertTrue(eyes.openingOf(behind.asLong()) > 0.8F, "closed at once: " + eyes.openingOf(behind.asLong()));
+        for (int i = 0; i < 120; i++) {
+            eyes.open(broken, blocks, at, FRAME);
+        }
+        assertEquals(0.0F, eyes.openingOf(behind.asLong()));
     }
 
     @Test

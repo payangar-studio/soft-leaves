@@ -18,9 +18,9 @@ public record FoliageSearch(BlockGetter level) {
         return level.getBlockState(pos).getBlock() instanceof LeavesBlock;
     }
 
-    /** Whether foliage ends at this block: a trunk is part of it. */
+    /** Whether foliage ends at this block: a trunk is part of it, a fence or a layer of snow is not. */
     private boolean isOpenAir(BlockPos pos) {
-        return !isLeaves(pos) && !level.getBlockState(pos).canOcclude();
+        return !isLeaves(pos) && !level.getBlockState(pos).isSolidRender();
     }
 
     /** Adds the leaves blocks closer than {@code reach} to an upright segment. */

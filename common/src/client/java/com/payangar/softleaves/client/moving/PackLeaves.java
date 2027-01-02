@@ -16,6 +16,11 @@ final class PackLeaves {
     /** How many times a quarter of a face is cut each way as it thins out. */
     private static final int CUTS = 2;
 
+    /** And this close to the eyes, in blocks, where less than a patch separates the faces gone from the whole ones. */
+    private static final int CLOSE_CUTS = 4;
+
+    private static final float CLOSE = 0.6F;
+
     /** Position, texture, colour and light, all of which blend from corner to corner. */
     private static final int X = 0;
 
@@ -38,7 +43,7 @@ final class PackLeaves {
     private final Vector3f at = new Vector3f();
     private final float[][] corners = new float[4][SIZE];
     private final float[] blended = new float[SIZE];
-    private final int[] steps = new int[CUTS * CUTS];
+    private final int[] steps = new int[CLOSE_CUTS * CLOSE_CUTS];
 
     PackLeaves(VertexConsumer builder, FoliageView view, boolean whole, boolean thinned) {
         this.builder = builder;
@@ -131,10 +136,12 @@ final class PackLeaves {
     }
 
     private void thinOut(ThinnedLeaves.@Nullable Copies copies, float opening) {
+        blend(0.5F, 0.5F);
+        int cuts = at.set(blended[X], blended[X + 1], blended[X + 2]).length() < CLOSE ? CLOSE_CUTS : CUTS;
         int least = ThinnedLeaves.STEPS;
         int most = 0;
-        for (int i = 0; i < CUTS * CUTS; i++) {
-            blend((i % CUTS + 0.5F) / CUTS, (i / CUTS + 0.5F) / CUTS);
+        for (int i = 0; i < cuts * cuts; i++) {
+            blend((i % cuts + 0.5F) / cuts, (i / cuts + 0.5F) / cuts);
             at.set(blended[X], blended[X + 1], blended[X + 2]);
             float left = view.leftOfFace(at, opening);
             // Without copies, all or nothing.
@@ -148,8 +155,8 @@ final class PackLeaves {
             emit(copies, least, 0.0F, 0.0F, 1.0F);
             return;
         }
-        for (int i = 0; i < CUTS * CUTS; i++) {
-            emit(copies, steps[i], (float) (i % CUTS) / CUTS, (float) (i / CUTS) / CUTS, 1.0F / CUTS);
+        for (int i = 0; i < cuts * cuts; i++) {
+            emit(copies, steps[i], (float) (i % cuts) / cuts, (float) (i / cuts) / cuts, 1.0F / cuts);
         }
     }
 
