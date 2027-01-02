@@ -164,7 +164,13 @@ public final class EyesInFoliage {
         if (middle.distanceToSqr(eyes) >= AROUND * AROUND) {
             return 0.0F;
         }
-        return 1.0F - (float) Mth.smoothstep(Math.min(1.0F, (float) foliage.airBetween(eyes, middle) / GAP));
+        return sameFoliage(foliage, pos, eyes);
+    }
+
+    /** From 0, across open air, to 1: how much a block belongs to the same foliage as the eyes. */
+    public static float sameFoliage(FoliageSearch foliage, BlockPos pos, Vec3 eyes) {
+        float air = (float) foliage.airBetween(eyes, Vec3.atCenterOf(pos));
+        return 1.0F - (float) Mth.smoothstep(Math.min(1.0F, air / GAP));
     }
 
     /** Whether the outline of the block aimed at is left out: it would be a cube around the eyes. */
