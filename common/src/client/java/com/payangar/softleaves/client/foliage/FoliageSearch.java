@@ -1,6 +1,8 @@
 package com.payangar.softleaves.client.foliage;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.EnumSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -21,6 +23,22 @@ public record FoliageSearch(BlockGetter level) {
     /** Whether foliage ends at this block: a trunk is part of it, a fence or a layer of snow is not. */
     private boolean isOpenAir(BlockPos pos) {
         return !isLeaves(pos) && !level.getBlockState(pos).isSolidRender();
+    }
+
+    /** The sides of a leaves block where foliage ends, and where no other block has a face of its own. */
+    public Set<Direction> openSides(BlockPos pos) {
+        Set<Direction> open = EnumSet.noneOf(Direction.class);
+        for (Direction side : Direction.values()) {
+            BlockPos next = pos.relative(side);
+            if (!isLeaves(next)
+                    && level.getBlockState(next)
+                            .getCollisionShape(level, next)
+                            .getFaceShape(side.getOpposite())
+                            .isEmpty()) {
+                open.add(side);
+            }
+        }
+        return open;
     }
 
     /** Adds the leaves blocks closer than {@code reach} to an upright segment. */

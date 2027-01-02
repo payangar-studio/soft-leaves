@@ -6,11 +6,13 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -37,6 +39,12 @@ record LeavesQuads(
 
     private static final int OPENINGS = 100;
 
+    /** Then the outer faces seen from within, by as many steps to fully shown. */
+    private static final int FROM_WITHIN = CLOSED + OPENINGS + 1;
+
+    /** How far from a side of the block a face may be and still close it, in blocks. */
+    private static final float FLUSH = 0.001F;
+
     /** Colours and light are kept apart from the floats: some of them would not survive as one. */
     static final int FLOATS = 5;
 
@@ -57,6 +65,17 @@ record LeavesQuads(
 
         int quads() {
             return shaded.length / INTS / 4;
+        }
+
+        /** Whether a face closes the block on this side. */
+        private boolean closes(int quad, Direction side) {
+            float border = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0F : 0.0F;
+            for (int i = quad * 4; i < quad * 4 + 4; i++) {
+                if (Math.abs(placed[i * FLOATS + side.getAxis().ordinal()] - border) > FLUSH) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private ThinnedLeaves.@Nullable Copies copies(int quad) {
@@ -124,10 +143,29 @@ record LeavesQuads(
         if (separateOcclusion) {
             whole = whole.separateOcclusion(collect(faces, level, pos, state, false));
         }
+        return of(whole, ModelBlockRenderer.forceOpaque(minecraft.options.cutoutLeaves().get(), state));
+    }
+
+    private static LeavesQuads of(Vertices whole, boolean opaque) {
         ThinnedLeaves.Copies[] copies = new ThinnedLeaves.Copies[whole.quads()];
         Arrays.setAll(copies, whole::copies);
-        boolean opaque = ModelBlockRenderer.forceOpaque(minecraft.options.cutoutLeaves().get(), state);
         return new LeavesQuads(whole, cutInFour(whole), opaque, copies);
+    }
+
+    /** The faces on these sides, turned to the inside of the block. Always with their holes, to see out. */
+    LeavesQuads fromWithin(Set<Direction> sides) {
+        Builder turned = new Builder();
+        for (int quad = 0; quad < whole.quads(); quad++) {
+            for (Direction side : sides) {
+                if (whole.closes(quad, side)) {
+                    // From the same corner: the quad stays split along the same diagonal.
+                    for (int corner : new int[] {0, 3, 2, 1}) {
+                        turned.add(whole.vertex(quad * 4 + corner));
+                    }
+                }
+            }
+        }
+        return of(turned.build(), false);
     }
 
     private static Vertices collect(
@@ -184,6 +222,15 @@ record LeavesQuads(
      */
     void draw(VertexConsumer builder, BlockPos pos, Vec3 camera, float opening) {
         draw(cut, CLOSED + Math.round(OPENINGS * opening), builder, pos, camera);
+    }
+
+    /**
+     * Draws the faces of {@link #fromWithin}.
+     *
+     * @param shown from 0 to 1, how much of them shows
+     */
+    void drawFromWithin(VertexConsumer builder, BlockPos pos, Vec3 camera, float shown) {
+        draw(cut, FROM_WITHIN + Math.round(OPENINGS * shown), builder, pos, camera);
     }
 
     private static void draw(Vertices vertices, int alpha, VertexConsumer builder, BlockPos pos, Vec3 camera) {
