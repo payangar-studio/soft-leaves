@@ -45,12 +45,9 @@ public final class FoliagePipeline {
      * The game only writes bytes to a texture, even to one of floats: each texel carries the four bytes of
      * a float, which the shader puts together.
      */
-    private static final int TEXELS = 16;
+    private static final int TEXELS = 12;
 
     private static final int LINE_BYTES = TEXELS * Float.BYTES;
-
-    /** The shader gives each place in the world its own offset, over this many blocks. */
-    private static final double PLACES = 64.0;
 
     private final RenderPipeline cutoutPipeline;
     private final RenderPipeline solidPipeline;
@@ -193,8 +190,7 @@ public final class FoliagePipeline {
             boolean thirdPerson = body != null;
             Vec3 sight = thirdPerson ? body.subtract(camera) : Vec3.ZERO;
             data.putFloat(field.springs().size());
-            data.putFloat(eyes.glow()).putFloat(eyes.heap()).putFloat(thirdPerson ? 1.0F : 0.0F);
-            data.putFloat(place(camera.x)).putFloat(place(camera.y)).putFloat(place(camera.z)).putFloat(0.0F);
+            data.putFloat(eyes.glow()).putFloat(thirdPerson ? 1.0F : 0.0F).putFloat(0.0F);
             data.putFloat((float) sight.x).putFloat((float) sight.y).putFloat((float) sight.z).putFloat(0.0F);
             data.putFloat(eyes.goneWithin(thirdPerson)).putFloat(eyes.wholeFrom(thirdPerson));
             int line = LINE_BYTES;
@@ -211,10 +207,6 @@ public final class FoliagePipeline {
                     .createCommandEncoder()
                     .writeToTexture(texture.getTexture(), data, 0, 0, 0, 0, TEXELS, LINES);
         }
-    }
-
-    private static float place(double coordinate) {
-        return (float) Mth.positiveModulo(coordinate, PLACES);
     }
 
     private static final class SpringsTexture extends AbstractTexture {
